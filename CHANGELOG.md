@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-11-17 — build 13, published live ISO, Apex window verified
+
+- Build 13 passes and is published as
+  `aurelia-1.0-solstice-20261117`, split into six 400 MiB ISO parts with ISO
+  and per-part SHA-256 files and join instructions. Verifier 24/24 PASS.
+- Apex now maps a real window on a GPU-less machine: the build ships
+  `libxcb-cursor0` and the launcher's xcb path requires `DISPLAY`, a readable
+  `XAUTHORITY` and the cursor library. Confirmed by screenshot with menus,
+  tabs and address bar; page rendering inside the window is still unverified.
+- Build-system fixes: `final-build.sh` syncs `apex.desktop` and its icons, and
+  `sync_file` no longer strips `\r` from binary payloads (which had corrupted
+  PNGs).
+- `aurelia-first-login` now logs the layout apply to
+  `~/.config/aurelia-lookandfeel.log`, retries once, and writes its success
+  marker only when a panel containment is actually present.
+- Panel/dock defect narrowed with real measurements: the live session never
+  applied the layout (`plasma-apply-lookandfeel` exits 134 without the session
+  environment); with the environment it succeeds and writes two panel
+  containments, but the panel surfaces still are not drawn.
+
 ## 2026-11-16 — Apex rename, standalone package, VM kit
 
 - The browser is renamed **Apex** across the payload: executable, desktop entry,

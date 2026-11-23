@@ -1,76 +1,67 @@
 # Continuation checkpoint
 
-Written 2026-11-10 after publishing build 12.
+Written 2026-11-17 after publishing build 13.
 
-## Current task
+## Where things stand
 
-Resolve the two build-12 defects before any further feature work:
+Build 13 (`BUILD_EXIT=0`, verifier 24/24) is published as
+`aurelia-1.0-solstice-20261117`. SHA-256:
+`c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`.
 
-1. **Panel and dock absent.** The AURELIA look-and-feel layout script creates a
-   top panel (Kickoff, app menu, spacer, system tray, clock) and a bottom
-   floating dock (Kickoff, icon tasks). Its desktop widgets *do* render, so the
-   script runs; the panels are created but not visible.
-2. **Apex presents no window.** The process stays alive with four
-   `libEGL warning: egl: failed to create dri2 screen` lines. The previous probe
-   exported only `WAYLAND_DISPLAY`; the launcher's XWayland fallback requires
-   `DISPLAY` to be set, so it never engaged.
+Resolved on build 13:
 
-## In flight when this file was written
+- **Apex maps a real window** through XWayland. The image ships
+  `libxcb-cursor0`; the launcher sets `QT_QPA_PLATFORM=xcb` only when `DISPLAY`,
+  a readable `XAUTHORITY` and `libxcb-cursor.so.0` are present. Verified by
+  `build/ci/v13-late.png` (menus, tabs, address bar, status "Apex ready").
 
-`build/ci/diag-v12.sh` (background PID recorded in the session) boots the build-12
-ISO once and runs:
+Still open:
 
-```bash
-f=$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc
-grep -c "plugin=org.kde.panel" "$f"          # how many panel containers exist
-grep -n "^\[Containments\]" "$f" | head -8   # container ids/config groups
-DISPLAY=:0 QT_QPA_PLATFORM=xcb nohup apex https://example.com >/tmp/n2.log 2>&1 &
-sleep 45; tail -8 /tmp/n2.log; pgrep -a -f "[n]ovair"
-```
+- **Panel and dock are never drawn.** Measured, in order:
+  1. A live session started with no appletsrc and no
+     `~/.config/aurelia-solstice-applied` marker: the layout was never applied.
+  2. `plasma-apply-lookandfeel --apply org.aurelia.solstice` from the serial
+     shell exits **134** (no session display environment).
+  3. With `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-0`, `DISPLAY=:0` and
+     `XAUTHORITY`, the same command exits **0**, writes
+     `plasma-org.kde.plasma.desktop-appletsrc` and creates **2 panel
+     containments**. Calendar, clock and media widgets render; wallpaper renders.
+  4. The panels are still invisible, before and after
+     `systemctl --user restart plasma-plasmashell.service`, and after appending
+     the KDE 512005 junk-panel repair to a user-level copy of the theme.
+- **Apex page content** was blank in the captured window.
+- **Installer** still has never installed to a disk.
 
-plus `xwininfo -root -tree` when available and a framebuffer screenshot
-(`build/ci/v12-diag2.png`).
+Source change already made, not yet in an ISO: `aurelia-first-login` logs to
+`~/.config/aurelia-lookandfeel.log`, retries the apply once, and writes its
+success marker only when a panel containment exists in the appletsrc.
 
 ## Next exact actions
 
-1. Read `build/ci/diag-v12.log` and `build/ci/v12-diag2.png`.
-   - If panels exist in the appletsrc but are invisible, check panel visibility
-     config (`[Containments][N][General]`, `panelVisibility`) and whether the
-     shell applied the layout before the panel containment was ready.
-   - If Apex shows a window with `QT_QPA_PLATFORM=xcb` and `DISPLAY=:0`, the
-     launcher must discover XWayland's display itself instead of relying on
-     `DISPLAY` being exported (for example parse `~/.Xauthority`/`:0` from the
-     running KWin, or set the platform in the desktop entry with
-     `QT_QPA_PLATFORM=xcb` only for an XWayland session).
-2. Apply the smallest source fix for each, keep `distro/scripts/validate.py` in
-   sync, and make `build/ci/final-build.sh` sync every changed file.
-3. Run build 13, then `verify-iso.sh` and one `live-verify.sh` boot.
-4. Only after the desktop and browser pass: run Calamares against a spare virtual
-   disk and boot the installed system.
+1. Boot the build-13 ISO (`vm/run-vm.ps1` or `vm/run-vm.sh`) and, in the live
+   session, apply the layout with the session environment (see `vm/README.md`).
+2. Collect panel evidence in one batch:
+   - `awk '/^\[Containments\]\[[0-9]+\]$/{sec=$0} /plugin=org.kde.panel/{print sec; print}' ~/.config/plasma-org.kde.plasma.desktop-appletsrc`
+     and the following keys (`screen`, `panelVisibility`, geometry);
+   - `journalctl --user -u plasma-plasmashell.service -n 600 | grep -iE 'panel|layer.?shell|error'`;
+   - `qdbus6 org.kde.KWin /KWin org.kde.KWin.supportInformation | grep -i panel`.
+3. Fix from that evidence, keep `distro/scripts/validate.py` green, rebuild with
+   `build/ci/final-build.sh`, then `after-build-13.sh` (rename/copy for build 14)
+   and publish only after the verifier passes.
+4. Separately verify Apex page rendering, not just the window frame.
+5. Then run Calamares against an empty virtual disk and boot the installed
+   system.
 
-## Commands that matter
+## Test commands used in the guest
 
 ```bash
-# build (from Windows, ~30 min under TCG)
-wsl -d AURELIA-BUILD -u root -- bash -lc 'cd /mnt/c/Users/karth/Downloads/AURELIA-OS && bash build/ci/final-build.sh'
-# payload + live boot
-bash build/ci/after-build-12.sh
-# stop a stuck VM
-taskkill //IM qemu-system-x86_64.exe //F
+uid=$(id -u)
+export XDG_RUNTIME_DIR=/run/user/$uid WAYLAND_DISPLAY=wayland-0
+export DISPLAY=:0 XAUTHORITY=$(ls /run/user/$uid/xauth_* | head -1)
+plasma-apply-lookandfeel --apply org.aurelia.solstice   # rc=0, 2 panels in config
+systemctl --user restart plasma-plasmashell.service
+apex https://example.com                                # xcb path, window maps
 ```
 
-## Known constraints
-
-- No KVM: one boot is 5–8 minutes, one ISO 27–35 minutes.
-- QEMU's TCP serial accepts one client, so a diagnostic must attach before boot.
-- `wsl ... bash -lc '...$VAR...'` strips argument variables; use literal paths or
-  a script file.
-- Host administrator rights are unavailable; nothing outside the workspace and
-  the WSL distro is modified.
-
-## State to preserve
-
-- Git `main` at `b252de9`, pushed to `origin`.
-- Build 12 ISO and its SHA-256 in `build/ci/artifact/`.
-- `PROJECT_STATUS.md`, `TEST_REPORT.md`, `KNOWN_ISSUES.md`, `BUILD_STATUS.md`
-  describe build 12; update them together with any new build.
+Note: the QEMU serial console accepts only one client per boot, so run each
+evidence batch in a single `guest-run.py` invocation.

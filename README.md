@@ -36,25 +36,30 @@ legacy research track. They are not the base of the current distribution.
 
 ## Latest verified build
 
-Build 12 (`0988eaaa7e02271a1d4980910ead9887b2708fa539cab97fbd00ccca2691bb23`,
-2,473,328,640 bytes) has a verified 24/24 payload, boots to the AURELIA Plasma
-session with wired networking and DNS, and shows no KDE Welcome window. The
-installer configuration is corrected and checked, but no disk installation has
-been run.
+Build 13 (`c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`,
+2,475,753,472 bytes) has a verified 24/24 payload, boots to the AURELIA Plasma
+6.6.7 session with wired networking and DNS, and shows no KDE Welcome window.
+The installer configuration is checked, but no disk installation has been run.
 
-Two defects remain open and were measured on 2026-11-15: Apex keeps running
-but never maps a window on a machine without a DRM render node, and the top
-panel and dock do not appear. A control launch of Konsole in the same VM renders
-normally, so neither is a screenshot artifact. The release below still points at
-the previously published image. See `PROJECT_STATUS.md` and `KNOWN_ISSUES.md`
-for the measured state.
+Apex now presents a real browser window on a machine without a DRM render node:
+the image ships `libxcb-cursor0`, and the launcher takes the XWayland path when
+`DISPLAY`, a readable `XAUTHORITY` and the cursor library are all present
+(screenshot: `build/ci/v13-late.png`). Page rendering inside that window is not
+verified yet.
+
+The panel and dock remain open. Measured: the live session never applied the
+look-and-feel on its own; applied inside the session it returns 0 and writes two
+panel containments, but the panel surfaces are still not drawn. See
+`PROJECT_STATUS.md` and `KNOWN_ISSUES.md` for the measured state.
 
 ## Get the image
 
 The Ubuntu/KDE ISO is published as a split GitHub release:
-[AURELIA OS 1.0 “Solstice”](https://github.com/GameTFM/AURELIA-OS/releases/tag/v1.0.0-solstice).
-Download every `aurelia-1.0-solstice.iso.part-*` file plus `JOIN-THE-ISO.txt`,
-join the parts, and verify the result before writing it to USB:
+[AURELIA OS 1.0 “Solstice”, build 13](https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261117).
+Download all six `aurelia-1.0-solstice.iso.part-*` files plus
+`aurelia-1.0-solstice.iso.sha256`, `aurelia-1.0-solstice.iso.parts.sha256` and
+`JOIN-THE-ISO.txt`, join the parts, then verify the result before writing it to
+USB:
 
 ```bash
 cat aurelia-1.0-solstice.iso.part-* > aurelia-1.0-solstice.iso
@@ -62,10 +67,11 @@ sha256sum -c aurelia-1.0-solstice.iso.sha256
 ```
 
 The verified SHA-256 is
-`b76f0b2144d7b51d11372374ad1e3613f354342270819701c32081031ff0f04b`
-(2,408,841,216 bytes). The Windows downloader stages an existing local build,
-or fetches an ISO from a URL you supply while verifying its SHA-256. It will
-not silently fall back to the legacy demo.
+`c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`
+(2,475,753,472 bytes). Prefer testing in a VM first — `vm/` boots exactly this
+image and checks its hash. The Windows downloader stages an existing local
+build, or fetches an ISO from a URL you supply while verifying its SHA-256. It
+will not silently fall back to the legacy demo.
 
 ```powershell
 .\download-aurelia.cmd
@@ -111,9 +117,10 @@ Chromium fork that this environment cannot compile, so Brave informs the product
 model (blocking and privacy defaults) rather than the code. See
 [`packaging/apex/README.md`](packaging/apex/README.md).
 
-> Apex currently starts without presenting a window on machines with no DRM
-> render node. Do not treat the package as a finished browser yet; see
-> `KNOWN_ISSUES.md`.
+> Apex presents a window through XWayland (`QT_QPA_PLATFORM=xcb` with a valid
+> `XAUTHORITY` and `libxcb-cursor0`); under pure Wayland with software GL no
+> window maps, and page rendering is unverified. Do not treat the package as a
+> finished browser yet; see `KNOWN_ISSUES.md`.
 
 ## Windows installer (Legacy Alpha)
 

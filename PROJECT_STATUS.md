@@ -1,6 +1,6 @@
 # AURELIA OS — project status
 
-Last updated: 2026-11-10, after build 12.
+Last updated: 2026-11-17, after build 13 (published).
 
 ## What AURELIA is
 
@@ -10,20 +10,25 @@ greeter, Plymouth splash, wallpapers, icons, the Apex browser, the AURELIA
 setup/OOBE, migration and backup tools, recovery entries and a hybrid BIOS/UEFI
 ISO built with live-build + Casper.
 
-## Current artifact — build 12
+## Current artifact — build 13 (downloadable)
 
 | Field | Value |
 |---|---|
 | ISO | `build/ci/artifact/aurelia-1.0-solstice.iso` |
-| Size | 2,473,328,640 bytes |
-| SHA-256 | `0988eaaa7e02271a1d4980910ead9887b2708fa539cab97fbd00ccca2691bb23` |
-| Build | build 12, `BUILD_EXIT=0` |
-| Payload verifier | **24/24 PASS** (`build/ci/verify-12.log`) |
-| Live transcript | `build/ci/guest-session-v12.log` |
-| Screenshots | `build/ci/v12-screen.png`, `build/ci/v12-late.png` |
-| Build log | `build/wsl-iso-build-12.log` |
+| Size | 2,475,753,472 bytes |
+| SHA-256 | `c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399` |
+| Build | build 13, `BUILD_EXIT=0` |
+| Payload verifier | **24/24 PASS** (`build/ci/verify-13.log`) |
+| Live transcript | `build/ci/guest-session-v13.log` |
+| Screenshots | `build/ci/v13-late.png`, `build/ci/v15-wake.png` |
+| Build log | `build/wsl-iso-build-13.log` |
+| Release | https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261117 |
 
-## Verified on build 12
+The release carries the ISO as six 400 MiB parts plus SHA-256 files for the ISO
+and the parts, and `JOIN-THE-ISO.txt`. `vm/` boots the very same ISO locally and
+verifies the sidecar hash before starting.
+
+## Verified on build 13
 
 | Area | State | Evidence |
 |---|---|---|
@@ -37,19 +42,24 @@ ISO built with live-build + Casper.
 | Wired networking | PASS | `10.0.2.15/24`, default via `10.0.2.2` |
 | DNS | PASS | `getent hosts example.com` succeeded |
 | KDE Welcome window | PASS — absent | transcript + screenshots |
+| Apex window (XWayland) | **PASS** — full browser window with menus, tabs, address bar | `build/ci/v13-late.png` |
+| Apex page content | **UNVERIFIED** — content area blank in that capture | same |
+| Panel/dock layout application | **PASS (config)** — `plasma-apply-lookandfeel` rc=0, 2 panel containments written | `build/ci/guest-session-v15.log` |
+| Panel/dock visible | **FAIL** — no panel or dock drawn, before or after a shell restart | `build/ci/v15-wake.png`, `v16.png`, `v17.png` |
 
-## Defects found on build 12 (diagnosed 2026-11-15)
+## Defects remaining after build 13
 
 | Area | State | Evidence |
 |---|---|---|
-| Apex window | **FAIL, cause narrowed** | Under Wayland+software GL the process survives and Qt builds its menus, yet **no window maps**. The XWayland path aborts: `could not connect to display :0` and Qt 6.5+ needs `libxcb-cursor0`, which the image does not ship. Launcher corrected to require display + `XAUTHORITY` + the xcb-cursor library before choosing xcb. |
-| Desktop panel and dock | **FAIL, real** | A control launch of Konsole and KCalc renders a normal window in this same VM, so missing panels are not a capture artifact. `plasmashell` runs but never shows the two scripted panels; `plasma-org.kde.plasma.desktop-appletsrc` does not exist mid-session and Plasma 6.6 no longer exposes `PlasmaShell.evaluateScript`, so panels cannot be queried that way. Desktop widgets appeared in one boot and not another — the layout application is nondeterministic. |
+| Panel and dock drawn on screen | **FAIL, cause narrowed** | Live session never applied the layout (no appletsrc, no marker); the apply aborts rc=134 without the session environment. With the environment it succeeds (rc=0, two panel containments) and desktop widgets render, but panel surfaces stay invisible. A shell restart and the KDE 512005 junk-panel repair both failed to show them. |
+| Apex under pure Wayland | **FAIL** | Without `DISPLAY`/`XAUTHORITY` the launcher stays on Wayland and no window maps; xcb is the working path on this image. |
 
-## Build 13 must
+## Build 14 must
 
-1. Find why the panel/dock containers are not created (inspect
-   `plasma-org.kde.plasma.desktop-appletsrc` and plasmashell startup).
-2. Make Apex present a window; process survival is not a working browser.
+1. Make the panel and dock surfaces draw. Next measurement: plasmashell's journal
+   for panel/layer-shell errors after an apply, plus the panel sections of the
+   appletsrc (`screen`, `panelVisibility`, geometry).
+2. Confirm Apex page rendering, not just the window frame.
 
 ## Not yet verified
 

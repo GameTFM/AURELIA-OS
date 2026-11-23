@@ -54,6 +54,38 @@ Close the window to power off. The live session's changes are discarded.
 - Calamares is on the live desktop for installation.
 - With `-DiskGB`/`DISK_GB`, Calamares can install to the attached empty disk;
   the ISO itself is never modified.
+- The image you are booting is build 13, SHA-256
+  `c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`; both
+  runners refuse to start if the ISO beside the sidecar does not match.
+
+## Test the current fixes inside the guest
+
+The live session does not reliably apply the AURELIA layout on its own, so the
+panel and dock do not appear by default. Open Konsole (or switch to a TTY) and
+run:
+
+```bash
+uid=$(id -u)
+export XDG_RUNTIME_DIR=/run/user/$uid WAYLAND_DISPLAY=wayland-0
+plasma-apply-lookandfeel --apply org.aurelia.solstice
+```
+
+This returns 0 and writes two panel containments to
+`~/.config/plasma-org.kde.plasma.desktop-appletsrc`. Restarting the shell
+(`systemctl --user restart plasma-plasmashell`) keeps the panels configured but
+they are still not drawn — that is the open defect, documented in
+`../KNOWN_ISSUES.md`.
+
+Apex now presents a real window, but only through XWayland. From Konsole in the
+live session (which carries `DISPLAY` and `XAUTHORITY`):
+
+```bash
+apex https://example.com
+```
+
+The launcher selects `QT_QPA_PLATFORM=xcb` when `DISPLAY`, a readable
+`XAUTHORITY` and `libxcb-cursor.so.0` are all present. If the window does not
+appear, check `/tmp/apex.log` or run it with those variables set explicitly.
 
 ## Known limitations in a VM
 
@@ -61,10 +93,11 @@ These are measured, not hypothetical:
 
 - **No GPU acceleration.** The VM exposes `virtio-vga` without a DRM render
   node, so Plasma and Qt use software rendering.
-- **Apex does not present a window** on such a machine, although the process
-  runs (see `../KNOWN_ISSUES.md`).
-- **The top panel and dock do not appear** on the live desktop; the desktop
-  widgets themselves render.
+- **Apex maps its window only through XWayland** (`QT_QPA_PLATFORM=xcb` with a
+  valid `XAUTHORITY`). Under pure Wayland with software GL the process runs but
+  no window maps. Page rendering inside that window is not verified.
+- **The top panel and dock do not appear** even after the layout is applied and
+  the shell restarted; the desktop widgets and wallpaper render normally.
 - **UEFI desktop is unverified.** The ISO's UEFI path reaches GRUB and the
   splash; the graphical session has only been confirmed under BIOS.
 

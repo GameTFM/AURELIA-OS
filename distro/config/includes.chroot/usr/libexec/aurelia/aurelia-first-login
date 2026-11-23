@@ -21,7 +21,34 @@ if command -v qdbus6 >/dev/null 2>&1; then
     done
 fi
 
-if "$apply_tool" --apply org.aurelia.solstice >/dev/null 2>&1; then
+log="$(dirname "$marker")/aurelia-lookandfeel.log"
+appletsrc="$(dirname "$marker")/plasma-org.kde.plasma.desktop-appletsrc"
+log_line() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$log"; }
+
+apply_once() {
+    "$apply_tool" --apply org.aurelia.solstice >/dev/null 2>&1
+}
+
+# Apply, then prove the layout actually produced panels. Plasma 6.5-6.6.5 could
+# lose a scripted panel when desktop widgets were added in the same pass (KDE
+# 512005); a silent failure used to leave a bare desktop forever because the
+# marker was written anyway. Retry once, and only mark success when a panel
+# container is really present.
+if apply_once; then
+    log_line "applied org.aurelia.solstice"
+else
+    log_line "apply returned non-zero"
+fi
+sleep 5
+panels=$(grep -c 'plugin=org.kde.panel' "$appletsrc" 2>/dev/null || true)
+if [ "${panels:-0}" -eq 0 ]; then
+    log_line "no panel after first apply; retrying"
+    apply_once && log_line "re-applied org.aurelia.solstice"
+    sleep 5
+    panels=$(grep -c 'plugin=org.kde.panel' "$appletsrc" 2>/dev/null || true)
+fi
+log_line "panels=${panels:-0}"
+if [ "${panels:-0}" -gt 0 ]; then
     mkdir -p "$(dirname "$marker")"
     touch "$marker"
 fi
