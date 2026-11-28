@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Wallpaper/Images",
+    "KPlugin": {
+        "Id": "AureliaAbstract",
+        "Name": "AURELIA Abstract",
+        "Description": "Soft light in slow motion",
+        "Authors": [
+            {
+                "Name": "AURELIA OS"
+            }
+        ],
+        "License": "CC-BY-SA-4.0",
+        "Version": "1.0.0"
+    }
+}

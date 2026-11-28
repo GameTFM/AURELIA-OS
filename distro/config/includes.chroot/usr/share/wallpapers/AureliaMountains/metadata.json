@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Wallpaper/Images",
+    "KPlugin": {
+        "Id": "AureliaMountains",
+        "Name": "AURELIA Mountains",
+        "Description": "Layered peaks in morning haze",
+        "Authors": [
+            {
+                "Name": "AURELIA OS"
+            }
+        ],
+        "License": "CC-BY-SA-4.0",
+        "Version": "1.0.0"
+    }
+}

@@ -10,7 +10,7 @@ set -euo pipefail
 
 SRC=/mnt/c/Users/karth/Downloads/AURELIA-OS/distro
 DST=/opt/aurelia/distro
-LOG=/mnt/c/Users/karth/Downloads/AURELIA-OS/build/wsl-iso-build-13.log
+LOG=/mnt/c/Users/karth/Downloads/AURELIA-OS/build/wsl-iso-build-14.log
 
 # The 9P mount of C: can be briefly unavailable right after the distribution
 # starts, which made the first copy fail before the build began. Wait for it.
@@ -78,14 +78,55 @@ for size in 48x48 256x256 512x512; do
     rm -f "$DST/config/includes.chroot/usr/share/icons/hicolor/$size/apps/novair.png"
 done
 sync_file config/includes.chroot/usr/share/plasma/look-and-feel/org.aurelia.solstice/contents/layouts/org.kde.plasma.desktop-layout.js
+sync_file config/includes.chroot/usr/share/plasma/look-and-feel/org.aurelia.solstice/contents/defaults
+sync_file config/includes.chroot/usr/share/plasma/plasmoids/org.aurelia.clock/metadata.json
+sync_file config/includes.chroot/usr/share/plasma/plasmoids/org.aurelia.clock/contents/ui/main.qml
+sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-first-login
+# Out-of-box experience: entry point, package modules, helper, unit, entries.
+sync_file config/includes.chroot/usr/share/aurelia-setup/aurelia-setup.py
+for module in __init__ state theme system pages pages2 app; do
+    sync_file "config/includes.chroot/usr/share/aurelia-setup/oobe/$module.py"
+done
+sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-apply
+sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-rename
+sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-auto-theme
+sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-setup-first-run
+sync_file config/includes.chroot/etc/systemd/system/aurelia-oobe-rename.service
+sync_file config/includes.chroot/usr/share/applications/aurelia-setup.desktop
+for wallpaper in AureliaSolstice AureliaIvory AureliaAurora AureliaMidnight AureliaMountains AureliaAbstract; do
+    sync_file "config/includes.chroot/usr/share/wallpapers/$wallpaper/metadata.json"
+    sync_file "config/includes.chroot/usr/share/wallpapers/$wallpaper/contents/images/3840x2160.png"
+done
+sync_file config/includes.chroot/etc/skel/.config/plasmarc
+sync_file config/includes.chroot/etc/xdg/autostart/aurelia-first-login.desktop
 sync_file scripts/build-iso.sh
 # The static validator is executed from the WSL tree inside the build; if it is
 # not synced, its assertions silently test the previous revision.
 sync_file scripts/validate.py
 
 chmod 0755 "$DST/scripts/build-iso.sh"
+chmod 0755 "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-first-login"
+sh -n "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-first-login" \
+    || { echo "SYNTAX ERROR: aurelia-first-login" >&2; exit 1; }
 chmod 0755 "$DST/config/includes.chroot/etc/xdg/plasma-workspace/env/10-aurelia-software-gl.sh"
 chmod 0644 "$DST/config/includes.chroot/etc/systemd/system/sddm.service.d/10-aurelia.conf"
+chmod 0755 "$DST/config/includes.chroot/usr/bin/aurelia-setup" \
+      "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-apply" \
+      "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-rename" \
+      "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-auto-theme" \
+      "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-setup-first-run"
+chmod 0644 "$DST/config/includes.chroot/etc/systemd/system/aurelia-oobe-rename.service" \
+           "$DST/config/includes.chroot/usr/share/applications/aurelia-setup.desktop"
+for module in "$DST"/config/includes.chroot/usr/share/aurelia-setup/oobe/*.py \
+              "$DST/config/includes.chroot/usr/share/aurelia-setup/aurelia-setup.py" \
+              "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-apply" \
+              "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-rename"; do
+    python3 -m py_compile "$module" || { echo "SYNTAX ERROR: $module" >&2; exit 1; }
+done
+python3 -m py_compile "$DST/config/includes.chroot/usr/share/aurelia-setup/aurelia-setup.py" \
+    && PYTHONPATH="$DST/config/includes.chroot/usr/share/aurelia-setup" \
+       python3 "$DST/config/includes.chroot/usr/share/aurelia-setup/aurelia-setup.py" --self-test \
+    || { echo "OOBE SELF-TEST FAILED" >&2; exit 1; }
 
 for hook in "$DST"/config/hooks/*.hook.chroot "$DST"/config/hooks/normal/*.hook.chroot; do
     sh -n "$hook" || { echo "SYNTAX ERROR: $hook" >&2; exit 1; }

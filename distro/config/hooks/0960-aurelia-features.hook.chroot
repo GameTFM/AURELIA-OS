@@ -15,6 +15,8 @@ for executable in \
     /usr/libexec/aurelia/aurelia-setup-first-run \
     /usr/libexec/aurelia/aurelia-first-login \
     /usr/libexec/aurelia/aurelia-oobe-apply \
+    /usr/libexec/aurelia/aurelia-oobe-rename \
+    /usr/libexec/aurelia/aurelia-auto-theme \
     /usr/libexec/aurelia/aurelia-firstboot-check \
     /usr/libexec/aurelia/aurelia-boot-guard \
     /usr/libexec/aurelia/aurelia-recovery \
@@ -34,6 +36,8 @@ if command -v systemctl >/dev/null 2>&1; then
     systemctl enable aurelia-boot-guard.service
     systemctl enable aurelia-boot-success.service
     systemctl enable aurelia-recovery.service
+    # The unit exits immediately unless the OOBE queued a login rename.
+    systemctl enable aurelia-oobe-rename.service
 fi
 
 if command -v plymouth-set-default-theme >/dev/null 2>&1; then

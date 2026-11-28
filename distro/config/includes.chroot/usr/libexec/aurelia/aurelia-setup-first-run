@@ -15,4 +15,4 @@ if [ -f "$marker" ] || [ -f /var/lib/aurelia/oobe-complete ]; then
     exit 0
 fi
 
-exec /usr/bin/aurelia-setup
+exec /usr/bin/aurelia-setup --auto

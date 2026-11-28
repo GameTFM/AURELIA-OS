@@ -1,0 +1,14 @@
+#!/bin/sh
+# Switch between the light and dark Aurelia colour schemes with daylight.
+# Only installed as an autostart entry when "Automatic" appearance is chosen.
+set -eu
+command -v plasma-apply-colorscheme >/dev/null 2>&1 || exit 0
+
+hour=$(date +%H)
+hour=${hour#0}
+if [ "$hour" -ge 7 ] && [ "$hour" -lt 19 ]; then
+    scheme=BreezeLight
+else
+    scheme=Aurelia
+fi
+plasma-apply-colorscheme "$scheme" >/dev/null 2>&1 || true

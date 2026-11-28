@@ -1,0 +1,14 @@
+[Unit]
+Description=AureliaOS pending login name change
+Documentation=man:usermod(8)
+After=local-fs.target
+Before=display-manager.service
+ConditionPathExists=/var/lib/aurelia/rename.json
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/aurelia/aurelia-oobe-rename
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

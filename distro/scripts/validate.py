@@ -109,6 +109,7 @@ def check_shell() -> None:
         INCLUDE / "usr/bin/apex",
         INCLUDE / "usr/bin/aurelia-setup",
         INCLUDE / "usr/libexec/aurelia/aurelia-setup-first-run",
+        INCLUDE / "usr/libexec/aurelia/aurelia-auto-theme",
         INCLUDE / "usr/libexec/aurelia/aurelia-firstboot-check",
         INCLUDE / "usr/libexec/aurelia/aurelia-boot-guard",
         INCLUDE / "usr/libexec/aurelia/aurelia-recovery",
@@ -265,6 +266,17 @@ def check_required_payload() -> None:
         "usr/share/applications/aurelia-migration.desktop",
         "usr/share/applications/aurelia-backup.desktop",
         "usr/libexec/aurelia/aurelia-oobe-apply",
+        "usr/libexec/aurelia/aurelia-oobe-rename",
+        "usr/libexec/aurelia/aurelia-auto-theme",
+        "etc/systemd/system/aurelia-oobe-rename.service",
+        "usr/share/applications/aurelia-setup.desktop",
+        "usr/share/aurelia-setup/oobe/__init__.py",
+        "usr/share/aurelia-setup/oobe/app.py",
+        "usr/share/aurelia-setup/oobe/pages.py",
+        "usr/share/aurelia-setup/oobe/pages2.py",
+        "usr/share/aurelia-setup/oobe/state.py",
+        "usr/share/aurelia-setup/oobe/system.py",
+        "usr/share/aurelia-setup/oobe/theme.py",
         "usr/libexec/aurelia/aurelia-firstboot-check",
         "usr/libexec/aurelia/aurelia-boot-guard",
         "usr/libexec/aurelia/aurelia-recovery",
@@ -480,21 +492,62 @@ def check_apex() -> None:
 
 
 def check_setup_app() -> None:
-    source = (INCLUDE / "usr/share/aurelia-setup/aurelia-setup.py").read_text(encoding="utf-8")
-    for token in ("SetupWindow", "STEPS", "plasma-apply-colorscheme", "aurelia-oobe-apply",
-                  "MIGRATION_APP", "BACKUP_APP", "aurelia-setup-complete", "recovery_name",
-                  "theme", "17"):
-        if token not in source:
+    package = INCLUDE / "usr/share/aurelia-setup"
+    entry = (package / "aurelia-setup.py").read_text(encoding="utf-8")
+    modules = {path.name: path.read_text(encoding="utf-8") for path in (package / "oobe").glob("*.py")}
+    everything = entry + "\n".join(modules.values())
+    for token in ("SetupWindow", "STEPS", "aurelia-oobe-apply", "aurelia-setup-complete",
+                  "recovery_name", "MIGRATION_APP", "BACKUP_APP"):
+        if token not in everything:
             fail(f"AURELIA setup source is missing {token}")
         else:
             passed(f"AURELIA setup token {token}")
-    if "hostnamectl" in source and "aurelia-oobe-apply" in source:
+    # Fourteen screens, in order, each backed by a real page class.
+    expected_pages = ("WelcomePage", "LanguagePage", "KeyboardPage", "NetworkPage", "LicensePage",
+                      "AccountPage", "DevicePage", "ImportPage", "PersonalizePage", "PrivacyPage",
+                      "AiPage", "GamingPage", "InstallPage", "FinishPage")
+    for name in expected_pages:
+        if f"class {name}" not in modules.get("pages.py", "") + modules.get("pages2.py", ""):
+            fail(f"setup screen {name} is missing")
+    for token in ("plasma-apply-colorscheme", "plasma-apply-wallpaperimage", "kxkbrc",
+                  "plasma-localerc", "apply_privileged", "nmcli", "windows_volumes"):
+        if token not in modules.get("system.py", ""):
+            fail(f"setup system integration is missing {token}")
+    if "chpasswd" in everything:
+        fail("the unprivileged wizard must not hash passwords itself")
+    else:
+        passed("password hashing stays inside the privileged helper")
+    if "hostnamectl" in everything:
+        fail("the unprivileged wizard must delegate hostnamectl")
+    else:
         passed("privileged hostname operation is delegated")
+    # The persisted state must drop the in-memory password fields.
+    if 'not k.startswith("_")' not in modules.get("state.py", ""):
+        fail("state persistence does not drop in-memory secret fields")
+    else:
+        passed("state persistence drops in-memory secret fields")
     autostart = (INCLUDE / "etc/xdg/autostart/aurelia-setup.desktop").read_text(encoding="utf-8")
     if "aurelia-setup-first-run" not in autostart:
         fail("setup autostart does not use the live-session guard")
     else:
         passed("setup autostart live-session guard")
+    first_run = (INCLUDE / "usr/libexec/aurelia/aurelia-setup-first-run").read_text(encoding="utf-8")
+    for token in ("aurelia-setup-complete", "oobe-complete", "--auto"):
+        if token not in first_run:
+            fail(f"first-run guard is missing {token}")
+        else:
+            passed(f"first-run guard token {token}")
+    settings_entry = (INCLUDE / "usr/share/applications/aurelia-setup.desktop").read_text(encoding="utf-8")
+    if "--restart" not in settings_entry:
+        fail("the Settings entry does not reopen the wizard")
+    else:
+        passed("setup can be reopened from Settings")
+    rename_unit = (INCLUDE / "etc/systemd/system/aurelia-oobe-rename.service").read_text(encoding="utf-8")
+    for token in ("Before=display-manager.service", "ConditionPathExists=/var/lib/aurelia/rename.json"):
+        if token not in rename_unit:
+            fail(f"login rename unit is missing {token}")
+        else:
+            passed(f"login rename unit token {token}")
 
 
 def check_new_systems() -> None:

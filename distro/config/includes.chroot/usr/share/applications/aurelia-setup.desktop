@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=AureliaOS Setup
+Name[de]=AureliaOS Einrichtung
+Comment=Set up this computer again: language, account, appearance and privacy
+Exec=/usr/bin/aurelia-setup --restart
+Icon=aurelia-logo
+Terminal=false
+Categories=Settings;SystemSettings;Qt;KDE;
+Keywords=setup;oobe;first;boot;account;language;region;appearance;privacy;
+StartupNotify=true

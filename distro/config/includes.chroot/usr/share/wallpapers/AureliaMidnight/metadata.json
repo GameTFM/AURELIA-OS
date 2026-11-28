@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Wallpaper/Images",
+    "KPlugin": {
+        "Id": "AureliaMidnight",
+        "Name": "AURELIA Midnight",
+        "Description": "A quiet ridge under a full field of stars",
+        "Authors": [
+            {
+                "Name": "AURELIA OS"
+            }
+        ],
+        "License": "CC-BY-SA-4.0",
+        "Version": "1.0.0"
+    }
+}

@@ -168,6 +168,87 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 fail(errors, "Recovery account", "The recovery account already exists; no existing account was changed.")
 
+    privacy = data.get("privacy") or {}
+    license_version = str(data.get("license_version", "")).strip()
+    if license_version:
+        try:
+            STATE_DIR.mkdir(parents=True, exist_ok=True)
+            record = STATE_DIR / "license-accepted"
+            record.write_text(json.dumps({
+                "version": license_version, "user": username, "accepted_at": time.time(),
+            }, indent=2) + "\n", encoding="utf-8")
+            os.chmod(record, 0o644)
+            operations.append(f"Terms of Service {license_version} accepted and recorded.")
+        except OSError as exc:
+            fail(errors, "Terms of Service record", str(exc))
+
+    if "firewall" in privacy:
+        if shutil.which("ufw"):
+            code, detail = command(["ufw", "--force", "enable"] if privacy.get("firewall")
+                                    else ["ufw", "disable"], timeout=90)
+            if code == 0:
+                operations.append("Firewall " + ("enabled." if privacy.get("firewall") else "disabled."))
+            else:
+                operations.append("Firewall setting was not changed: " + (detail or "ufw failed"))
+        else:
+            operations.append("Firewall setting recorded; ufw is not installed in this image.")
+
+    if "updates" in privacy:
+        try:
+            periodic = Path("/etc/apt/apt.conf.d/20auto-upgrades")
+            enabled = "1" if privacy.get("updates") else "0"
+            periodic.write_text(
+                'APT::Periodic::Update-Package-Lists "' + enabled + '";\n'
+                'APT::Periodic::Unattended-Upgrade "' + enabled + '";\n', encoding="utf-8")
+            os.chmod(periodic, 0o644)
+            operations.append("Automatic security updates " +
+                              ("enabled." if privacy.get("updates") else "disabled."))
+        except OSError as exc:
+            fail(errors, "Automatic updates", str(exc))
+
+    try:
+        STATE_DIR.mkdir(parents=True, exist_ok=True)
+        record = STATE_DIR / "oobe.json"
+        record.write_text(json.dumps({
+            "completed_at": time.time(),
+            "user": username,
+            "device_name": hostname,
+            "theme": data.get("theme", "dark"),
+            "wallpaper": data.get("wallpaper", ""),
+            "taskbar": data.get("taskbar", "center"),
+            "animations": data.get("animations", "full"),
+            "ai_enabled": bool(data.get("ai_enabled")),
+            "gaming_enabled": bool(data.get("gaming_enabled")),
+            "gaming_mode": data.get("gaming_mode", "balanced"),
+            "privacy": {key: bool(value) for key, value in privacy.items()},
+            "license_version": license_version,
+        }, indent=2) + "\n", encoding="utf-8")
+        os.chmod(record, 0o644)
+        operations.append("System setup record written to /var/lib/aurelia/oobe.json.")
+    except OSError as exc:
+        fail(errors, "Setup record", str(exc))
+
+    new_login = str(data.get("login_name_new", "")).strip()
+    if new_login and new_login != username:
+        if not VALID_LOGIN.match(new_login):
+            operations.append("Login name change skipped: the name was not valid.")
+        else:
+            try:
+                pwd.getpwnam(new_login)
+                operations.append(f"Login name change skipped: {new_login} already exists.")
+            except KeyError:
+                try:
+                    STATE_DIR.mkdir(parents=True, exist_ok=True)
+                    request = STATE_DIR / "rename.json"
+                    request.write_text(json.dumps({
+                        "old": username, "new": new_login, "requested_at": time.time(),
+                    }, indent=2) + "\n", encoding="utf-8")
+                    os.chmod(request, 0o600)
+                    command(["systemctl", "enable", "aurelia-oobe-rename.service"])
+                    operations.append(f"Login name changes to {new_login} on the next start.")
+                except OSError as exc:
+                    fail(errors, "Login name change", str(exc))
+
     theme = str(data.get("theme", "dark"))
     theme_name = "aurelia-light" if theme == "light" else "aurelia"
     if (THEME_DIR / theme_name).is_dir():
