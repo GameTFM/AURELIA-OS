@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Aurelia AppBridge Installer
+Comment=Open a Windows installer in Aurelia AppBridge
+Exec=/usr/bin/aurelia-appbridge --install-file %f
+Icon=/usr/share/aurelia-appbridge/icons/windows-app.svg
+Terminal=false
+NoDisplay=true
+MimeType=application/x-windows-installer;
+Categories=System;Utility;
+X-Aurelia-AppBridge=true

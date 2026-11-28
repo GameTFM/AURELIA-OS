@@ -29,12 +29,14 @@ from .pages import (
 )
 from .pages2 import (
     AiPage, FinishPage, GamingPage, ImportPage, InstallPage, PersonalizePage, PrivacyPage,
+    WindowsPage,
 )
 from .theme import ACCESSIBLE_STYLESHEET, FAINT, GOLD, INK, MUTED, ParticleField, STYLESHEET, load_fonts
 
 STEP_TITLES = [
     "Welcome", "Language", "Keyboard", "Network", "Agreement", "Account", "Device",
-    "Files", "Appearance", "Privacy", "Assistant", "Gaming", "Install", "Ready",
+    "Files", "Appearance", "Privacy", "Assistant", "Gaming", "Windows apps", "Install",
+    "Ready",
 ]
 
 
@@ -335,7 +337,7 @@ class SetupWindow(QMainWindow):
             WelcomePage(self), LanguagePage(self), KeyboardPage(self), NetworkPage(self),
             LicensePage(self), AccountPage(self), DevicePage(self), ImportPage(self),
             PersonalizePage(self), PrivacyPage(self), AiPage(self), GamingPage(self),
-            InstallPage(self), FinishPage(self),
+            WindowsPage(self), InstallPage(self), FinishPage(self),
         ]
         for page in self.pages:
             self.stack.addWidget(page)

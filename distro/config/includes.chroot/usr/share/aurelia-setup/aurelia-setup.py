@@ -25,11 +25,9 @@ from oobe import app as oobe_app  # noqa: E402
 from oobe import state as st  # noqa: E402
 
 # Kept importable for the static validator and for anything that enumerates the
-# flow without starting Qt.
-STEPS = [
-    "Welcome", "Language", "Keyboard", "Network", "Agreement", "Account", "Device",
-    "Files", "Appearance", "Privacy", "Assistant", "Gaming", "Installation", "Ready",
-]
+# flow without starting Qt. It mirrors the window's own titles so the flow cannot
+# drift out of sync with this list again.
+STEPS = list(oobe_app.STEP_TITLES)
 SetupWindow = oobe_app.SetupWindow
 MIGRATION_APP = st.MIGRATION_APP
 BACKUP_APP = st.BACKUP_APP
@@ -60,8 +58,10 @@ def main(argv: list[str] | None = None) -> int:
 
 def self_test() -> int:
     failures = []
-    if len(STEPS) != 14:
-        failures.append(f"the flow has {len(STEPS)} screens instead of 14")
+    if len(STEPS) != 15 or STEPS[-1] != "Ready":
+        failures.append(f"the flow has {len(STEPS)} screens and ends at {STEPS[-1]!r}")
+    if "Windows apps" not in STEPS:
+        failures.append("the Windows application opt-in screen is missing")
     required = {"language", "keyboard", "device_name", "theme", "wallpaper", "taskbar",
                 "animations", "privacy", "ai_scope", "gaming_mode", "import_mode"}
     missing = required - set(st.default_state())
@@ -75,7 +75,7 @@ def self_test() -> int:
     if failures:
         print("FAILED: " + "; ".join(failures))
         return 1
-    print("AureliaOS OOBE self-test: 14 screens, state schema, helper and marker OK")
+    print(f"AureliaOS OOBE self-test: {len(STEPS)} screens, state schema, helper and marker OK")
     return 0
 
 

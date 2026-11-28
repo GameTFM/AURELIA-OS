@@ -228,6 +228,7 @@ def default_state() -> dict:
         "gaming_mode": "balanced",
         "gaming_detection": True,
         "gaming_background": True,
+        "windows_compat": "enable",
         "optional_apps": [],
         "tour": True,
         "completed": False,

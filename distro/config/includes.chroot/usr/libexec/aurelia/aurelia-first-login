@@ -1,54 +1,48 @@
 #!/bin/sh
-# Plasma does not automatically apply a LookAndFeel layout just because the
-# package is installed. Apply it once, after the shell is available, then keep
-# the user's subsequent layout changes untouched.
+# Record what the AURELIA desktop ended up with, once per user.
+#
+# This helper used to run `plasma-apply-lookandfeel --apply` against the live
+# session. On Plasma 6.6.6 that killed the running shell outright - journal:
+# "plasma-plasmashell.service: Main process exited, code=killed, status=11/SEGV"
+# - and a shell that dies during startup never writes
+# plasma-org.kde.plasma.desktop-appletsrc, so the desktop came back empty on
+# every login. Nothing here may touch a running shell.
+#
+# The appearance comes from kdeglobals (LookAndFeelPackage=org.aurelia.solstice)
+# and the panels and widgets come from that package's layout file, both applied
+# by plasmashell itself when the session starts. This helper only waits for the
+# shell and records the result so the next diagnosis does not need a boot.
 set -eu
 
-marker="${XDG_CONFIG_HOME:-$HOME/.config}/aurelia-solstice-applied"
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}"
+marker="$config_dir/aurelia-solstice-applied"
 [ -f "$marker" ] && exit 0
 
-apply_tool="$(command -v plasma-apply-lookandfeel || true)"
-[ -n "$apply_tool" ] || exit 0
+appletsrc="$config_dir/plasma-org.kde.plasma.desktop-appletsrc"
+log="$config_dir/aurelia-lookandfeel.log"
 
-if command -v qdbus6 >/dev/null 2>&1; then
-    count=0
-    while [ "$count" -lt 30 ]; do
-        if qdbus6 org.kde.plasmashell >/dev/null 2>&1; then
-            break
-        fi
-        sleep 1
-        count=$((count + 1))
-    done
-fi
-
-log="$(dirname "$marker")/aurelia-lookandfeel.log"
-appletsrc="$(dirname "$marker")/plasma-org.kde.plasma.desktop-appletsrc"
 log_line() { printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >> "$log"; }
 
-apply_once() {
-    "$apply_tool" --apply org.aurelia.solstice >/dev/null 2>&1
+panel_count() {
+    grep -c 'plugin=org.kde.panel' "$appletsrc" 2>/dev/null || true
 }
 
-# Apply, then prove the layout actually produced panels. Plasma 6.5-6.6.5 could
-# lose a scripted panel when desktop widgets were added in the same pass (KDE
-# 512005); a silent failure used to leave a bare desktop forever because the
-# marker was written anyway. Retry once, and only mark success when a panel
-# container is really present.
-if apply_once; then
-    log_line "applied org.aurelia.solstice"
-else
-    log_line "apply returned non-zero"
-fi
+# Give the shell time to build its layout before reading it.
+count=0
+while [ "$count" -lt 90 ]; do
+    if command -v qdbus6 >/dev/null 2>&1 && qdbus6 org.kde.plasmashell >/dev/null 2>&1; then
+        break
+    fi
+    sleep 1
+    count=$((count + 1))
+done
 sleep 5
-panels=$(grep -c 'plugin=org.kde.panel' "$appletsrc" 2>/dev/null || true)
-if [ "${panels:-0}" -eq 0 ]; then
-    log_line "no panel after first apply; retrying"
-    apply_once && log_line "re-applied org.aurelia.solstice"
-    sleep 5
-    panels=$(grep -c 'plugin=org.kde.panel' "$appletsrc" 2>/dev/null || true)
-fi
-log_line "panels=${panels:-0}"
-if [ "${panels:-0}" -gt 0 ]; then
-    mkdir -p "$(dirname "$marker")"
-    touch "$marker"
-fi
+
+state=missing
+[ -f "$appletsrc" ] && state=present
+panels=$(panel_count)
+log_line "appletsrc=$state panels=${panels:-0} waited=${count}s"
+# A short journal tail travels with the log so a shell that crashed instead of
+# rendering is visible without having to boot again to ask.
+journalctl --user -b --no-pager -n 12 2>/dev/null | sed 's/^/  | /' >> "$log" || true
+touch "$marker"

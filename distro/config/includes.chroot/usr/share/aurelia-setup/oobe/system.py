@@ -561,12 +561,16 @@ def apply_user_choices(state: dict, progress: Progress) -> tuple[list[str], list
         }, indent=2) + "\n", encoding="utf-8")
         (aurelia / "privacy.json").write_text(json.dumps(state["privacy"], indent=2) + "\n",
                                               encoding="utf-8")
+        (aurelia / "appbridge.json").write_text(json.dumps({
+            "enabled": state.get("windows_compat") == "enable",
+            "configured_at": time.time(),
+        }, indent=2) + "\n", encoding="utf-8")
         (aurelia / "desktop.json").write_text(json.dumps({
             "theme": state["theme"], "accent": st.accent_hex(state),
             "wallpaper": state["wallpaper"], "taskbar": state["taskbar"],
             "animations": state["animations"], "device_name": state["device_name"],
         }, indent=2) + "\n", encoding="utf-8")
-        for name in ("assistant.json", "gaming.json", "privacy.json", "desktop.json"):
+        for name in ("assistant.json", "gaming.json", "privacy.json", "desktop.json", "appbridge.json"):
             os.chmod(aurelia / name, 0o600)
         operations.append("Assistant, gaming and privacy preferences written for this account.")
     except OSError as exc:
@@ -668,6 +672,37 @@ def apply_privileged(state: dict, password: str, confirm: str, recovery_password
     elif code != 0 and not errors:
         errors.append("The administrator helper reported a failure without detail.")
     return ok, operations, errors
+
+
+WINDOWS_COMPONENTS = [
+    "wine", "wine64", "winetricks", "icoutils", "cabextract", "bubblewrap",
+    "vulkan-tools", "mesa-vulkan-drivers", "dxvk",
+]
+
+
+def install_windows_support(state: dict, progress: Progress) -> list[str]:
+    """Install the compatibility components the person opted into.
+
+    Only the runtime needed to open an installer is fetched here; Windows
+    runtimes such as .NET or the Visual C++ redistributables are installed per
+    application by AppBridge, so a first boot does not download everything.
+    """
+    if state.get("windows_compat") != "enable":
+        return []
+    if have("wine") and have("winetricks"):
+        progress("Wine and winetricks are already installed.")
+        return []
+    progress("Installing Wine and the compatibility components…")
+    env = dict(os.environ, DEBIAN_FRONTEND="noninteractive")
+    command = ["apt-get", "install", "-y"] + WINDOWS_COMPONENTS
+    if os.geteuid() != 0:
+        command = ["pkexec"] + command
+    code, detail = run(command, timeout=3600, env=env)
+    if code != 0:
+        return ["Windows application support: " +
+                (detail.splitlines()[-1] if detail else "apt-get failed")]
+    progress("Wine compatibility components installed.")
+    return []
 
 
 def install_apps(selected: list[tuple[str, str, str, str]], progress: Progress) -> list[str]:

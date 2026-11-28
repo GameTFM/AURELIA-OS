@@ -1,5 +1,60 @@
 # Changelog
 
+## 2026-11-28 — build 16, Windows applications installed and launched
+
+- **Real Windows applications installed through AppBridge.** 7-Zip 24.08
+  (29 s), Notepad++ 8.9.9.1 (30 s) and VLC 3.0.21 (61 s) each install into
+  their own prefix and start; every install writes its Start Menu entry.
+- **Fixed dependency and DXVK installation.** Distributions that keep
+  `wineserver` in `/usr/lib/<triplet>/wine` broke every winetricks verb with
+  `wineserver not found`. AppBridge now puts the Wine runtime's own directories
+  on `PATH`; DXVK 3.2 installs and was verified in a test prefix.
+- **Detection reads the installer's version resource.** `npp.exe` now resolves
+  to the Notepad++ profile (and its `/S` switch) instead of waiting for input in
+  a silent install; self-extractor wrappers such as 7-Zip SFX are not used as an
+  identity hint.
+- **Executable discovery no longer picks Wine's own programs.** `wordpad.exe`
+  under `Program Files\Windows NT` was reported as an installed application, an
+  unrelated executable was substituted when the profile's program was missing,
+  and per-user installs under `AppData\Local` (CapCut, Discord, VS Code) were
+  never scanned. All three are fixed; a missing program is now reported as
+  `install-failed` instead of a false success.
+- **Installer logs record the command before it runs**, so a hung or killed
+  installer still leaves evidence of what was attempted.
+- **CapCut 9.6.0.4097 measured, not claimed.** The offline installer completes
+  (54 s, 1.8 GB under `%LOCALAPPDATA%\CapCut`); the editor starts Electron,
+  EffectSDK and MMKV and then exits with no window. Import, timeline, preview,
+  audio, export, GPU, effects and fonts remain untested and unsupported.
+- The OOBE self-test now counts the real flow (15 screens); it was checking a
+  stale 14-item list that could not see the Windows apps page.
+- Removed CRLF line endings from the initramfs hook and the ISO boot scripts,
+  which made `sh -n` and the validator fail.
+
+## 2026-11-28 — build 15, reference-style desktop, shell crash fixed
+
+- Build 15 passes (verifier 25/25) and is published as
+  `aurelia-1.0-solstice-20261128`, SHA-256
+  `a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118`.
+- **Fixed the black desktop.** `aurelia-first-login` applied the look-and-feel
+  to the running shell, and Plasma 6.6.6 answered with
+  `plasma-plasmashell.service: Main process exited, code=killed, status=11/SEGV`.
+  The shell died before it could write `plasma-org.kde.plasma.desktop-appletsrc`,
+  so every session came up without panels. The helper no longer touches the
+  running shell: the package's `LookAndFeelPackage` and layout are applied by
+  the shell itself, and the helper only records the result.
+- **Panels are created last in the layout.** Wallpaper and desktop widgets are
+  placed first, the top bar and dock afterwards, so the 6.5–6.6 loss of a
+  scripted panel when desktop widgets are added in the same pass cannot hit
+  them. Both panel containments now persist without any helper action.
+- **Reference-style desktop.** Transparent Playfair weekday headline with
+  letterspaced caps, small-caps date, hairline rule with a rounded time pill,
+  slim top information bar, centred floating dock, calendar bottom left and
+  now-playing bottom right (`build/ci/v20-desktop.png`).
+- `plasmarc` and the look-and-feel defaults now name `breeze-dark`, the only
+  valid Plasma 6.6 dark colour scheme name.
+- Still open: this GPU-less Wayland VM composites no panel surface, including
+  Plasma's own default panel, so panel visibility cannot be verified here.
+
 ## 2026-11-17 — build 13, published live ISO, Apex window verified
 
 - Build 13 passes and is published as

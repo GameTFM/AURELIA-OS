@@ -3,6 +3,45 @@
 Environment: Windows host, WSL2 `AURELIA-BUILD` (Ubuntu 26.04) for builds, QEMU
 TCG (no hardware virtualisation) for live boots.
 
+## AppBridge (Windows applications) — measured 2026-11-28
+
+Run in WSL2 `AURELIA-BUILD` (Ubuntu 26.04) as an unprivileged user, with Wine
+10.0 (`10.0~repack-12ubuntu1`, WoW64), winetricks 20250102, `xvfb-run` for a
+display. **The host has no GPU and no desktop**, so nothing here measures
+rendering performance, hardware decoding or an interactive install.
+
+| Test | Result | Evidence |
+|---|---|---|
+| PE reader: headers, imports, version resource | PASS — `7z.exe` x86/windows-gui, imports `advapi32…user32`; `npp.exe` product name "Notepad++" | direct `pe.parse()` run |
+| Profile match from the installer's product name | PASS — `npp.exe` resolves to `notepadpp` (`/S`, no DXVK) | `detect.assess()` |
+| 7-Zip 24.08 install + launch | PASS — 29.3 s, `7zFM.exe` found, desktop entry written, process stays alive | `apps/7zip/logs/install.log` |
+| Notepad++ 8.9.9.1 install + launch | PASS — 30.4 s, `notepad++.exe` found, desktop entry with `Categories=Development;`, PID alive | `apps/notepadpp/logs/install.log` |
+| VLC 3.0.21 (official win32 offline) install + launch | PASS — 61.4 s, `Program Files (x86)/VideoLAN/VLC/vlc.exe`, PID alive | `apps/vlc/logs/install.log` |
+| VLC wrong/other 44.9 MB build | **FAIL, reported honestly** — installer exits 0 without writing files; AppBridge records `install-failed`, no bogus executable | `apps/vlc/logs/install.log` |
+| DXVK through winetricks | PASS after fixing a missing `wineserver` on `PATH` — dxvk 3.2 installed into a test prefix | `install_dxvk()` run |
+| CapCut 9.6.0.4097 install | PASS — 54.7 s installer, 1.8 GB in `%LOCALAPPDATA%\CapCut\Apps\9.6.0.4097` | `apps/capcut/logs/install.log` |
+| CapCut 9.6.0.4097 launch | **FAIL** — launcher and editor start Electron, EffectSDK and MMKV, then exit with no editor window | `/tmp/capcut-run2.log` (226 lines) |
+
+CapCut import, timeline, preview, audio, export, GPU, effects and fonts were **not
+tested**: the editor never reached a usable window. Discord and VS Code were not
+exercised in this round. No claim is made that any of these applications is
+"fully working".
+
+## Build 15 — measured 2026-11-28
+
+| Test | Result | Evidence |
+|---|---|---|
+| Clean ISO build | PASS (`BUILD_EXIT=0`) | `build/wsl-iso-build-14.log` |
+| ISO size / hash | 2,475,753,472 bytes, `a889ca44…` | `build/ci/artifact/*.sha256` |
+| Payload verifier | PASS 25/25 | `build/ci/verify-15.log` |
+| Live boot to a shell | PASS | `build/ci/guest-session-v20.log` |
+| Session survives login | **PASS** — no `plasmashell` SIGSEGV after the look-and-feel apply was removed | `guest-session-v22.log` |
+| Desktop renders | PASS — wallpaper, weekday headline, date, time pill, calendar, now-playing | `build/ci/v20-desktop.png` |
+| Panel containments persisted | PASS — 2, written by the shell alone | `guest-session-v20.log` |
+| Panel/dock visible | **FAIL** — no panel surface composited; Plasma's own default panel also stayed invisible after a shell restart with no appletsrc | `v20-desktop.png`, `v21-desktop.png`, `guest-session-v21.log` |
+| X11 comparison | **NOT AVAILABLE** — Plasma 6.6 ships no X11 session (`/usr/share/xsessions` empty) | `guest-session-v23.log` |
+| ISO published | PASS — `RELEASE_DONE aurelia-1.0-solstice-20261128` | `build/ci/publish-15.log` |
+
 ## Build 13 — measured 2026-11-17
 
 | Test | Result | Evidence |

@@ -1,6 +1,6 @@
 # AURELIA OS — project status
 
-Last updated: 2026-11-17, after build 13 (published).
+Last updated: 2026-11-28, after build 15 (published).
 
 ## What AURELIA is
 
@@ -10,25 +10,25 @@ greeter, Plymouth splash, wallpapers, icons, the Apex browser, the AURELIA
 setup/OOBE, migration and backup tools, recovery entries and a hybrid BIOS/UEFI
 ISO built with live-build + Casper.
 
-## Current artifact — build 13 (downloadable)
+## Current artifact — build 15 (downloadable)
 
 | Field | Value |
 |---|---|
 | ISO | `build/ci/artifact/aurelia-1.0-solstice.iso` |
 | Size | 2,475,753,472 bytes |
-| SHA-256 | `c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399` |
-| Build | build 13, `BUILD_EXIT=0` |
-| Payload verifier | **24/24 PASS** (`build/ci/verify-13.log`) |
-| Live transcript | `build/ci/guest-session-v13.log` |
-| Screenshots | `build/ci/v13-late.png`, `build/ci/v15-wake.png` |
-| Build log | `build/wsl-iso-build-13.log` |
-| Release | https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261117 |
+| SHA-256 | `a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118` |
+| Build | build 15, `BUILD_EXIT=0` |
+| Payload verifier | **25/25 PASS** (`build/ci/verify-15.log`) |
+| Live transcript | `build/ci/guest-session-v20.log`, `v21`, `v22`, `v23` |
+| Screenshots | `build/ci/v20-desktop.png`, `v21-desktop.png` |
+| Build log | `build/wsl-iso-build-14.log` |
+| Release | https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261128 |
 
 The release carries the ISO as six 400 MiB parts plus SHA-256 files for the ISO
 and the parts, and `JOIN-THE-ISO.txt`. `vm/` boots the very same ISO locally and
 verifies the sidecar hash before starting.
 
-## Verified on build 13
+## Verified on build 15
 
 | Area | State | Evidence |
 |---|---|---|
@@ -44,21 +44,22 @@ verifies the sidecar hash before starting.
 | KDE Welcome window | PASS — absent | transcript + screenshots |
 | Apex window (XWayland) | **PASS** — full browser window with menus, tabs, address bar | `build/ci/v13-late.png` |
 | Apex page content | **UNVERIFIED** — content area blank in that capture | same |
-| Panel/dock layout application | **PASS (config)** — `plasma-apply-lookandfeel` rc=0, 2 panel containments written | `build/ci/guest-session-v15.log` |
-| Panel/dock visible | **FAIL** — no panel or dock drawn, before or after a shell restart | `build/ci/v15-wake.png`, `v16.png`, `v17.png` |
+| Panel/dock layout application | **PASS (config)** — both panel containments persisted by the shell alone, no helper interference | `build/ci/guest-session-v20.log` |
+| Panel/dock visible | **FAIL** — surfaces still not composited in this VM; Plasma's own default panel does not draw either | `build/ci/v20-desktop.png`, `v21-desktop.png`, `guest-session-v21.log` |
+| Shell crash on login | **FIXED** — the look-and-feel is no longer applied to the running shell | `guest-session-v22.log` (no SIGSEGV), `v20-desktop.png` renders |
+| Reference-style desktop | **PASS** — weekday headline, date, time pill, calendar, now-playing render | `build/ci/v20-desktop.png` |
 
-## Defects remaining after build 13
+## Defects remaining after build 15
 
 | Area | State | Evidence |
 |---|---|---|
-| Panel and dock drawn on screen | **FAIL, cause narrowed** | Live session never applied the layout (no appletsrc, no marker); the apply aborts rc=134 without the session environment. With the environment it succeeds (rc=0, two panel containments) and desktop widgets render, but panel surfaces stay invisible. A shell restart and the KDE 512005 junk-panel repair both failed to show them. |
+| Panel and dock drawn on screen | **FAIL, environment-level** | The shell persists 2 panel containments by itself. In this GPU-less Wayland VM no panel surface is composited, and after `plasmashell` was restarted with no appletsrc Plasma's own single default panel did not draw either, so the AURELIA layout is not the cause. `card0` only, `egl: failed to create dri2 screen`, Xwayland falls back to software. Plasma 6.6 ships no X11 session to compare against. |
 | Apex under pure Wayland | **FAIL** | Without `DISPLAY`/`XAUTHORITY` the launcher stays on Wayland and no window maps; xcb is the working path on this image. |
 
-## Build 14 must
+## Build 16 must
 
-1. Make the panel and dock surfaces draw. Next measurement: plasmashell's journal
-   for panel/layer-shell errors after an apply, plus the panel sections of the
-   appletsrc (`screen`, `panelVisibility`, geometry).
+1. Measure the panel view's layer-shell state under a GPU-backed session; if only
+   the VM fails, document that instead of changing the layout again.
 2. Confirm Apex page rendering, not just the window frame.
 
 ## Not yet verified

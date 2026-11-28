@@ -584,6 +584,96 @@ class GamingPage(Page):
         return frame
 
 
+class WindowsPage(Page):
+    title = "Windows apps"
+
+    def build(self) -> QWidget:
+        block = QWidget()
+        layout = QVBoxLayout(block)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(12)
+        layout.addWidget(heading("STEP 13 · WINDOWS APPS", "Your Windows apps, on AureliaOS.",
+                                 "Run many of your favourite Windows applications without leaving "
+                                 "AureliaOS. Each one gets its own environment, and nothing is installed "
+                                 "until you open an installer."))
+        self.group = QButtonGroup(block)
+        enable = ChoiceCard(
+            "Enable Windows application compatibility",
+            "Installs Wine, winetricks, DXVK, Vulkan tools and bubblewrap (about 250 MB). "
+            "Aurelia AppBridge then opens when you double-click an EXE or MSI.")
+        enable.setProperty("mode", "enable")
+        later = ChoiceCard(
+            "Configure later",
+            "Nothing is downloaded now. Open Aurelia AppBridge from the application menu "
+            "whenever you want to install Windows software.")
+        later.setProperty("mode", "later")
+        for index, choice in enumerate((enable, later)):
+            self.group.addButton(choice, index)
+            layout.addWidget(choice)
+            choice.clicked.connect(lambda _=False, mode=choice.property("mode"): self._mode(mode))
+        self.group.button(0).setChecked(True)
+        for button in self.group.buttons():
+            if button.property("mode") == self.state.get("windows_compat", "enable"):
+                button.setChecked(True)
+
+        learn = QPushButton("Learn more about compatibility")
+        learn.setObjectName("link")
+        learn.clicked.connect(self._toggle_learn)
+        layout.addWidget(learn, alignment=Qt.AlignmentFlag.AlignLeft)
+        self.learn_card, learn_layout = card(8)
+        learn_layout.addWidget(label("WHAT THIS REALLY MEANS", "section"))
+        for line in (
+            "Supported: ordinary Win32 programs such as 7-Zip, Notepad++ and many older editors.",
+            "Partial: Electron and .NET applications, depending on their runtime and audio needs.",
+            "Not supported: anti-cheat games, kernel drivers, MSIX packages and current "
+            "Microsoft Office or Adobe Creative Cloud installers.",
+            "Wine is a compatibility layer, not a security sandbox. AppBridge offers optional "
+            "isolation, but the safest assumption is that a Windows application can read the "
+            "environment it runs in.",
+        ):
+            learn_layout.addWidget(label("—   " + line, "hint", True))
+        self.learn_card.setVisible(False)
+        layout.addWidget(self.learn_card)
+
+        self.note = label("You can change this choice at any time in Aurelia AppBridge.", "hint", True)
+        layout.addWidget(self.note)
+        return block
+
+    def _mode(self, mode: str) -> None:
+        self.state["windows_compat"] = mode
+        for button in self.group.buttons():
+            button.setChecked(button.property("mode") == mode)
+        self.note.setText(
+            "Wine and the Direct3D translation layer will be installed during the next step."
+            if mode == "enable" else
+            "Nothing will be downloaded. Open Aurelia AppBridge later from the application menu.")
+
+    def _toggle_learn(self) -> None:
+        self.learn_card.setVisible(not self.learn_card.isVisible())
+
+    def collect(self) -> bool:
+        self.state["windows_compat"] = "later" if not self.group.checkedButton() else (
+            self.group.checkedButton().property("mode"))
+        return True
+
+    def preview(self) -> QWidget | None:
+        frame, layout = card(10)
+        layout.addWidget(label("HOW IT FEELS", "section"))
+        for line in ("Double-click a Windows installer",
+                     "AppBridge identifies it and explains compatibility",
+                     "It installs into its own environment",
+                     "The application appears in your application menu"):
+            layout.addWidget(label("—   " + line, "hint", True))
+        layout.addSpacing(8)
+        layout.addWidget(label("COMPONENTS", "section"))
+        for line in ("Wine 10 · Windows API implementation",
+                     "winetricks · Visual C++ and .NET runtimes",
+                     "DXVK · Direct3D 9/10/11 over Vulkan",
+                     "VKD3D-Proton · only through a Steam Proton runtime"):
+            layout.addWidget(label(line, "hint", True))
+        return frame
+
+
 class InstallPage(Page):
     title = "Getting Aurelia ready"
 
@@ -593,6 +683,7 @@ class InstallPage(Page):
         "Securing your account and device",
         "Bringing your files across",
         "Installing the applications you chose",
+        "Preparing Windows application support",
         "Preparing your desktop",
         "Writing the completion record",
     ]
@@ -602,7 +693,7 @@ class InstallPage(Page):
         layout = QVBoxLayout(block)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
-        layout.addWidget(heading("STEP 13 · INSTALLATION", "Getting Aurelia ready…",
+        layout.addWidget(heading("STEP 14 · INSTALLATION", "Getting Aurelia ready…",
                                  "These are real operations on this computer. A step is only marked complete "
                                  "when it succeeded."))
         self.progress = QProgressBar()
@@ -875,19 +966,29 @@ class InstallWorker(QThread):
                    f"{len(selected)} selected" if selected else "none selected")
 
         self._mark(5, "running")
-        self.log.emit("Desktop session preferences prepared.")
-        self._mark(5, "done", "desktop prepared")
+        if state.get("windows_compat") == "enable":
+            windows_errors = sysint.install_windows_support(state, self.log.emit)
+            errors.extend(windows_errors)
+            self._mark(5, "warning" if windows_errors else "done",
+                       "needs attention" if windows_errors else "Wine installed")
+        else:
+            self.log.emit("Windows application support deferred; nothing was downloaded.")
+            self._mark(5, "done", "set up later")
 
         self._mark(6, "running")
+        self.log.emit("Desktop session preferences prepared.")
+        self._mark(6, "done", "desktop prepared")
+
+        self._mark(7, "running")
         marker_ok, marker_detail = sysint.write_completion_marker(state)
         if not marker_ok:
             errors.append(f"Completion record: {marker_detail}")
-            self._mark(6, "failed")
+            self._mark(7, "failed")
             self.done.emit(False, [str(error) for error in errors])
             return
         state["completed"] = True
         state["completed_at"] = time.time()
-        self._mark(6, "done", "recorded")
+        self._mark(7, "done", "recorded")
         self.done.emit(True, [str(error) for error in errors])
 
 

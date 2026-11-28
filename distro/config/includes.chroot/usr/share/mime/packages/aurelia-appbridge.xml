@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-windows-installer">
+    <comment>Windows application or installer</comment>
+    <comment xml:lang="de">Windows-Anwendung oder Installationsprogramm</comment>
+    <comment xml:lang="fr">Application ou programme d'installation Windows</comment>
+    <comment xml:lang="es">Aplicación o instalador de Windows</comment>
+    <sub-class-of type="application/octet-stream"/>
+    <magic priority="70">
+      <match value="MZ" type="string" offset="0"/>
+      <match value="0xd0cf11e0a1b11ae1" type="string" offset="0"/>
+    </magic>
+    <glob pattern="*.exe" weight="60"/>
+    <glob pattern="*.msi" weight="70"/>
+    <glob pattern="*.msix" weight="70"/>
+    <glob pattern="*.bat" weight="60"/>
+    <glob pattern="*.cmd" weight="60"/>
+    <glob pattern="*.reg" weight="60"/>
+    <glob pattern="*.dll" weight="50"/>
+  </mime-type>
+</mime-info>

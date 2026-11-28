@@ -1,67 +1,68 @@
 # Continuation checkpoint
 
-Written 2026-11-17 after publishing build 13.
+Written 2026-11-28 after publishing build 15.
 
 ## Where things stand
 
-Build 13 (`BUILD_EXIT=0`, verifier 24/24) is published as
-`aurelia-1.0-solstice-20261117`. SHA-256:
-`c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`.
+Build 15 (`BUILD_EXIT=0`, verifier **25/25**) is published as
+`aurelia-1.0-solstice-20261128`. SHA-256:
+`a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118`.
+ISO size: 2,475,753,472 bytes.
 
-Resolved on build 13:
+Resolved on build 15:
 
-- **Apex maps a real window** through XWayland. The image ships
-  `libxcb-cursor0`; the launcher sets `QT_QPA_PLATFORM=xcb` only when `DISPLAY`,
-  a readable `XAUTHORITY` and `libxcb-cursor.so.0` are present. Verified by
-  `build/ci/v13-late.png` (menus, tabs, address bar, status "Apex ready").
+- **The black desktop.** `aurelia-first-login` used to run
+  `plasma-apply-lookandfeel --apply` against the live session. Journal from the
+  build-15 test boot: `plasma-plasmashell.service: Main process exited,
+  code=killed, status=11/SEGV`, then a restart loop. A shell that dies during
+  startup never writes `plasma-org.kde.plasma.desktop-appletsrc`, so every
+  session came up empty. The helper no longer touches a running shell; it waits
+  for it and records `appletsrc`/panel counts in
+  `~/.config/aurelia-lookandfeel.log`.
+- **Panel creation order.** The layout places wallpaper and desktop widgets
+  first and the top bar and dock last, which keeps the panels clear of the
+  6.5–6.6 loss of a scripted panel when desktop widgets are added in the same
+  pass. Both containments now persist (`build/ci/guest-session-v20.log`).
+- **Reference-style desktop.** Playfair weekday headline with letterspaced
+  caps, small-caps date, hairline rule with a rounded time pill, slim top bar,
+  centred floating dock, calendar bottom left, now-playing bottom right
+  (`build/ci/v20-desktop.png`).
 
 Still open:
 
-- **Panel and dock are never drawn.** Measured, in order:
-  1. A live session started with no appletsrc and no
-     `~/.config/aurelia-solstice-applied` marker: the layout was never applied.
-  2. `plasma-apply-lookandfeel --apply org.aurelia.solstice` from the serial
-     shell exits **134** (no session display environment).
-  3. With `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY=wayland-0`, `DISPLAY=:0` and
-     `XAUTHORITY`, the same command exits **0**, writes
-     `plasma-org.kde.plasma.desktop-appletsrc` and creates **2 panel
-     containments**. Calendar, clock and media widgets render; wallpaper renders.
-  4. The panels are still invisible, before and after
-     `systemctl --user restart plasma-plasmashell.service`, and after appending
-     the KDE 512005 junk-panel repair to a user-level copy of the theme.
-- **Apex page content** was blank in the captured window.
-- **Installer** still has never installed to a disk.
+- **Panel surfaces are not composited in the verification VM.** The config is
+  right and the shell survives; the VM has no GPU (`card0` only, `egl: failed to
+  create dri2 screen`) and Plasma 6.6 has no X11 session to compare. A restarted
+  shell with no appletsrc failed to draw Plasma's own default panel as well, so
+  this is the session, not the layout. Measure the panel view's layer-shell state
+  on hardware with a DRM render node before changing the layout again.
+- **Apex page content** inside the verified window is still unverified.
+- **Calamares install to disk** and the installed-system boot are untested.
+- **UEFI desktop**, Wi-Fi, audio, suspend, external displays, webcams, AI
+  providers, gaming metrics and backup to real media are all unverified.
 
-Source change already made, not yet in an ISO: `aurelia-first-login` logs to
-`~/.config/aurelia-lookandfeel.log`, retries the apply once, and writes its
-success marker only when a panel containment exists in the appletsrc.
-
-## Next exact actions
-
-1. Boot the build-13 ISO (`vm/run-vm.ps1` or `vm/run-vm.sh`) and, in the live
-   session, apply the layout with the session environment (see `vm/README.md`).
-2. Collect panel evidence in one batch:
-   - `awk '/^\[Containments\]\[[0-9]+\]$/{sec=$0} /plugin=org.kde.panel/{print sec; print}' ~/.config/plasma-org.kde.plasma.desktop-appletsrc`
-     and the following keys (`screen`, `panelVisibility`, geometry);
-   - `journalctl --user -u plasma-plasmashell.service -n 600 | grep -iE 'panel|layer.?shell|error'`;
-   - `qdbus6 org.kde.KWin /KWin org.kde.KWin.supportInformation | grep -i panel`.
-3. Fix from that evidence, keep `distro/scripts/validate.py` green, rebuild with
-   `build/ci/final-build.sh`, then `after-build-13.sh` (rename/copy for build 14)
-   and publish only after the verifier passes.
-4. Separately verify Apex page rendering, not just the window frame.
-5. Then run Calamares against an empty virtual disk and boot the installed
-   system.
-
-## Test commands used in the guest
+## How to rebuild and verify
 
 ```bash
-uid=$(id -u)
-export XDG_RUNTIME_DIR=/run/user/$uid WAYLAND_DISPLAY=wayland-0
-export DISPLAY=:0 XAUTHORITY=$(ls /run/user/$uid/xauth_* | head -1)
-plasma-apply-lookandfeel --apply org.aurelia.solstice   # rc=0, 2 panels in config
-systemctl --user restart plasma-plasmashell.service
-apex https://example.com                                # xcb path, window maps
+# build (WSL, as root; the distribution is already root)
+wsl -d AURELIA-BUILD -u root -- bash -lc \
+  'cd /mnt/c/Users/karth/Downloads/AURELIA-OS && bash build/ci/final-build.sh'
+
+# 25 payload assertions against the built tree
+wsl -d AURELIA-BUILD -u root -- bash -lc \
+  'cd /opt/aurelia/distro && bash /mnt/c/Users/karth/Downloads/AURELIA-OS/build/ci/verify-iso.sh'
+
+# boot it, report the helper result and screenshot the desktop
+KERNEL=.../build/ci/new-boot/vmlinuz-7.0.0-44-generic \
+INITRD=.../build/ci/new-boot/initrd.img-7.0.0-44-generic \
+  bash build/ci/diag-v20.sh
+
+# publish (splits into 400 MiB parts, then uploads)
+bash build/ci/publish-release.sh build/ci/artifact/aurelia-1.0-solstice.iso \
+  <tag> "<release name>"
 ```
 
-Note: the QEMU serial console accepts only one client per boot, so run each
-evidence batch in a single `guest-run.py` invocation.
+Two facts about the serial harness that cost hours to learn: the TCP serial
+chardev discards everything written before a client attaches (boot with
+`SERIAL_WAIT=on` and attach first), and `-kernel` boots on this host while the
+ISO's own GRUB entry stalls at a blank blue GRUB screen.

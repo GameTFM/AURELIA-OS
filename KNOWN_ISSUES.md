@@ -1,6 +1,6 @@
 # Known issues
 
-Status as of build 13 (2026-11-17).
+Status as of build 16 (2026-11-28).
 
 ## Open
 
@@ -12,22 +12,21 @@ Status as of build 13 (2026-11-17).
    page content area was blank in that capture, so web rendering is unverified.
    A desktop-launched Apex inherits the session's `DISPLAY`/`XAUTHORITY`; probes
    that start it from a bare serial shell do not, and will fall back to Wayland.
-2. **Desktop panel and dock are configured but never drawn.** Measured on build
-   13 (Plasma 6.6.7, past the 6.6.6 fix for KDE bug 512005):
-   - the live session did not apply the layout at all — no appletsrc, no marker;
-   - `plasma-apply-lookandfeel --apply` aborts with **rc=134** from a shell
-     without the session display environment, which is why it silently never
-     ran;
-   - inside the session environment it returns **rc=0**, writes
-     `~/.config/plasma-org.kde.plasma.desktop-appletsrc` with **2 panel
-     containments**, and the desktop widgets and wallpaper render;
-   - the panel surfaces still do not appear, and restarting
-     `plasma-plasmashell` and the documented 512005 junk-panel repair
-     (`new Panel; remove()`) both leave them invisible.
-   Konsole renders normally in the same VM, so this is not a capture artifact.
-   `aurelia-first-login` is hardened to log the apply, retry, and only mark
-   success when a panel containment exists, but the drawing defect itself is
-   open. Next: read plasmashell's journal for panel/layer-shell errors.
+2. **Desktop panel and dock are configured but not drawn in the VM.** Measured
+   on build 15 (Plasma 6.6.7):
+   - the crash that used to empty the desktop is fixed — applying the
+     look-and-feel to the running shell caused `plasmashell` to die with
+     `status=11/SEGV` before it saved any layout, and that apply is gone;
+   - the shell now writes `~/.config/plasma-org.kde.plasma.desktop-appletsrc`
+     itself, with **2 panel containments** (top bar + dock) and their applets;
+   - no panel surface is composited. After stopping the shell and restarting it
+     with no appletsrc, Plasma's **own default panel** also failed to draw, so
+     the AURELIA layout is not the cause.
+   The VM has no GPU (`card0` only, `egl: failed to create dri2 screen`, Xwayland
+   "disabling glamor, falling back to sw") and Plasma 6.6 ships no X11 session
+   (`/usr/share/xsessions` is empty), so there is no accelerated or X11 session
+   to compare against. Next measurement: the panel view's layer-shell state on a
+   machine with a DRM render node.
 3. **Installer path untested.** Calamares configuration is corrected and the
    payload verifier checks it, but no installation to a disk has been run and no
    installed system has been booted.
@@ -39,6 +38,17 @@ Status as of build 13 (2026-11-17).
 8. **No GPU acceleration in the verification VM.** `card0` only, no `renderD128`.
 9. **Backup/restore against a real repository.** Self-test passes; no real
    external destination used.
+10. **CapCut cannot be used.** The offline installer for 9.6.0.4097 completes
+    (1.8 GB, per-user under `%LOCALAPPDATA%\CapCut`), but the editor starts its
+    Electron shell and effect SDK, then exits without a window. Version
+    3.9.0.1459 was usable with workarounds; current releases are not.
+11. **No GPU in the AppBridge test host.** Windows applications could only be
+    installed and started headless; preview, playback, hardware decoding and
+    frame rates on Windows applications are unmeasured.
+12. **Interactive installers need a desktop.** An installer without a known
+    silent switch waits for input; headless runs wait until the 40-minute
+    installer timeout. AppBridge logs the command line before starting it so a
+    hung install is identifiable.
 
 ## Closed
 

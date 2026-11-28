@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Aurelia AppBridge
+GenericName=Windows Application Compatibility
+Comment=Install and run Windows applications on AureliaOS
+Exec=/usr/bin/aurelia-appbridge
+Icon=/usr/share/aurelia-appbridge/icons/aurelia-appbridge.svg
+Terminal=false
+Categories=Settings;System;Utility;
+Keywords=windows;wine;exe;msi;compatibility;appbridge;
+StartupNotify=true
+StartupWMClass=aurelia-appbridge

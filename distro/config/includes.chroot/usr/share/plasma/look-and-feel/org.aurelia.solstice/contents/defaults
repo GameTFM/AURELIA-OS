@@ -13,7 +13,7 @@ widgetStyle=Breeze
 Theme=breeze-dark
 
 [plasmarc][Theme]
-name=breeze
+name=breeze-dark
 
 [kcminputrc][Mouse]
 cursorTheme=breeze_cursors

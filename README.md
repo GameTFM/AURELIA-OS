@@ -36,10 +36,12 @@ legacy research track. They are not the base of the current distribution.
 
 ## Latest verified build
 
-Build 13 (`c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`,
-2,475,753,472 bytes) has a verified 24/24 payload, boots to the AURELIA Plasma
+Build 15 (`a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118`,
+2,475,753,472 bytes) has a verified 25/25 payload, boots to the AURELIA Plasma
 6.6.7 session with wired networking and DNS, and shows no KDE Welcome window.
-The installer configuration is checked, but no disk installation has been run.
+The desktop now comes up with the reference-style weekday headline, calendar
+card and now-playing corner (`build/ci/v20-desktop.png`); the installer
+configuration is checked, but no disk installation has been run.
 
 Apex now presents a real browser window on a machine without a DRM render node:
 the image ships `libxcb-cursor0`, and the launcher takes the XWayland path when
@@ -47,15 +49,18 @@ the image ships `libxcb-cursor0`, and the launcher takes the XWayland path when
 (screenshot: `build/ci/v13-late.png`). Page rendering inside that window is not
 verified yet.
 
-The panel and dock remain open. Measured: the live session never applied the
-look-and-feel on its own; applied inside the session it returns 0 and writes two
-panel containments, but the panel surfaces are still not drawn. See
-`PROJECT_STATUS.md` and `KNOWN_ISSUES.md` for the measured state.
+Build 15 also fixes the crash that used to leave the session empty: applying the
+look-and-feel to a running Plasma 6.6 shell killed `plasmashell` with SIGSEGV
+before it saved its layout. The shell now builds the layout itself and persists
+both panel containments. The panel *surfaces* still do not appear in the
+GPU-less verification VM — Plasma's own default panel does not draw there
+either, and Plasma 6.6 ships no X11 session to compare — so panel visibility is
+unverified rather than claimed. See `PROJECT_STATUS.md` and `KNOWN_ISSUES.md`.
 
 ## Get the image
 
 The Ubuntu/KDE ISO is published as a split GitHub release:
-[AURELIA OS 1.0 “Solstice”, build 13](https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261117).
+[AURELIA OS 1.0 “Solstice”, build 15](https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261128).
 Download all six `aurelia-1.0-solstice.iso.part-*` files plus
 `aurelia-1.0-solstice.iso.sha256`, `aurelia-1.0-solstice.iso.parts.sha256` and
 `JOIN-THE-ISO.txt`, join the parts, then verify the result before writing it to

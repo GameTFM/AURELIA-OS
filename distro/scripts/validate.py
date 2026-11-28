@@ -277,6 +277,19 @@ def check_required_payload() -> None:
         "usr/share/aurelia-setup/oobe/state.py",
         "usr/share/aurelia-setup/oobe/system.py",
         "usr/share/aurelia-setup/oobe/theme.py",
+        "usr/bin/aurelia-appbridge",
+        "usr/share/aurelia-appbridge/aurelia-appbridge.py",
+        "usr/share/aurelia-appbridge/appbridge/__init__.py",
+        "usr/share/aurelia-appbridge/appbridge/pe.py",
+        "usr/share/aurelia-appbridge/appbridge/detect.py",
+        "usr/share/aurelia-appbridge/appbridge/wine.py",
+        "usr/share/aurelia-appbridge/appbridge/installer.py",
+        "usr/share/aurelia-appbridge/appbridge/library.py",
+        "usr/share/aurelia-appbridge/appbridge/ui.py",
+        "usr/share/aurelia-appbridge/icons/windows-app.svg",
+        "usr/share/applications/aurelia-appbridge.desktop",
+        "usr/share/applications/aurelia-appbridge-installer.desktop",
+        "usr/share/mime/packages/aurelia-appbridge.xml",
         "usr/libexec/aurelia/aurelia-firstboot-check",
         "usr/libexec/aurelia/aurelia-boot-guard",
         "usr/libexec/aurelia/aurelia-recovery",
@@ -502,10 +515,10 @@ def check_setup_app() -> None:
             fail(f"AURELIA setup source is missing {token}")
         else:
             passed(f"AURELIA setup token {token}")
-    # Fourteen screens, in order, each backed by a real page class.
+    # Fifteen screens, in order, each backed by a real page class.
     expected_pages = ("WelcomePage", "LanguagePage", "KeyboardPage", "NetworkPage", "LicensePage",
                       "AccountPage", "DevicePage", "ImportPage", "PersonalizePage", "PrivacyPage",
-                      "AiPage", "GamingPage", "InstallPage", "FinishPage")
+                      "AiPage", "GamingPage", "WindowsPage", "InstallPage", "FinishPage")
     for name in expected_pages:
         if f"class {name}" not in modules.get("pages.py", "") + modules.get("pages2.py", ""):
             fail(f"setup screen {name} is missing")
@@ -548,6 +561,63 @@ def check_setup_app() -> None:
             fail(f"login rename unit is missing {token}")
         else:
             passed(f"login rename unit token {token}")
+
+
+def check_appbridge() -> None:
+    package = INCLUDE / "usr/share/aurelia-appbridge"
+    backend = {path.name: path.read_text(encoding="utf-8")
+               for path in (package / "appbridge").glob("*.py")}
+    everything = "\n".join(backend.values())
+    for token in ("MZ", "PE\\0\\0", "BSJB", "mscoree.dll", "vcruntime140.dll", "d3d12.dll",
+                  "msiexec", "regsvr32", "WINEPREFIX", "winetricks", "vkd3d-proton",
+                  "is_root", "confirm", "bwrap", "unshare-net"):
+        if token not in everything:
+            fail(f"AppBridge backend is missing {token}")
+        else:
+            passed(f"AppBridge token {token}")
+    if "shell=True" in everything:
+        fail("AppBridge must never run a shell command string")
+    else:
+        passed("AppBridge uses argument lists only")
+    if "os.system" in everything:
+        fail("AppBridge must not use os.system")
+    else:
+        passed("AppBridge does not use os.system")
+    if "Aurelia AppBridge never runs Windows installers as root" not in backend["util.py"]:
+        fail("AppBridge lacks the root-install refusal")
+    else:
+        passed("AppBridge refuses root installs")
+    catalog_source = backend["catalog.py"]
+    for token in ("3.9.0.1459", "min_major", "unsupported", "7-Zip", "Notepad++"):
+        if token not in catalog_source:
+            fail(f"compatibility catalog is missing {token}")
+        else:
+            passed(f"compatibility catalog records {token}")
+    desktop = (INCLUDE / "usr/share/applications/aurelia-appbridge-installer.desktop").read_text(encoding="utf-8")
+    for token in ("MimeType=application/x-windows-installer;", "--install-file %f", "NoDisplay=true"):
+        if token not in desktop:
+            fail(f"installer handler is missing {token}")
+        else:
+            passed(f"installer handler token {token}")
+    mime = (INCLUDE / "usr/share/mime/packages/aurelia-appbridge.xml").read_text(encoding="utf-8")
+    for glob in ("*.exe", "*.msi", "*.msix", "*.bat", "*.cmd", "*.reg", "*.dll"):
+        if glob not in mime:
+            fail(f"MIME registration is missing {glob}")
+        else:
+            passed(f"MIME registration {glob}")
+    setup = (INCLUDE / "usr/share/aurelia-setup/oobe")
+    pages2 = (setup / "pages2.py").read_text(encoding="utf-8")
+    system = (setup / "system.py").read_text(encoding="utf-8")
+    for token in ("Your Windows apps, on AureliaOS.", "windows_compat", "Configure later"):
+        if token not in pages2:
+            fail(f"first-boot Windows page is missing {token}")
+        else:
+            passed(f"first-boot Windows page {token}")
+    for token in ("install_windows_support", "WINDOWS_COMPONENTS", "winetricks"):
+        if token not in system:
+            fail(f"first-boot Windows component install is missing {token}")
+        else:
+            passed(f"first-boot Windows component install {token}")
 
 
 def check_new_systems() -> None:
@@ -636,6 +706,7 @@ def main() -> int:
     check_branding_and_installer()
     check_apex()
     check_setup_app()
+    check_appbridge()
     check_new_systems()
     check_images()
     check_lean_policy()

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Aurelia AppBridge: Windows application compatibility for AureliaOS.
+# With no arguments this opens the interface; subcommands are scriptable.
+exec /usr/bin/python3 /usr/share/aurelia-appbridge/aurelia-appbridge.py "$@"

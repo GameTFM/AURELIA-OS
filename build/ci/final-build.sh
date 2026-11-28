@@ -93,6 +93,17 @@ sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-auto-theme
 sync_file config/includes.chroot/usr/libexec/aurelia/aurelia-setup-first-run
 sync_file config/includes.chroot/etc/systemd/system/aurelia-oobe-rename.service
 sync_file config/includes.chroot/usr/share/applications/aurelia-setup.desktop
+# Windows application compatibility (Aurelia AppBridge).
+sync_file config/includes.chroot/usr/bin/aurelia-appbridge
+sync_file config/includes.chroot/usr/share/aurelia-appbridge/aurelia-appbridge.py
+for module in __init__ util pe catalog detect gpu wine sandbox library installer maintenance cli ui; do
+    sync_file "config/includes.chroot/usr/share/aurelia-appbridge/appbridge/$module.py"
+done
+sync_file config/includes.chroot/usr/share/aurelia-appbridge/icons/aurelia-appbridge.svg
+sync_file config/includes.chroot/usr/share/aurelia-appbridge/icons/windows-app.svg
+sync_file config/includes.chroot/usr/share/applications/aurelia-appbridge.desktop
+sync_file config/includes.chroot/usr/share/applications/aurelia-appbridge-installer.desktop
+sync_file config/includes.chroot/usr/share/mime/packages/aurelia-appbridge.xml
 for wallpaper in AureliaSolstice AureliaIvory AureliaAurora AureliaMidnight AureliaMountains AureliaAbstract; do
     sync_file "config/includes.chroot/usr/share/wallpapers/$wallpaper/metadata.json"
     sync_file "config/includes.chroot/usr/share/wallpapers/$wallpaper/contents/images/3840x2160.png"
@@ -115,6 +126,12 @@ chmod 0755 "$DST/config/includes.chroot/usr/bin/aurelia-setup" \
       "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-oobe-rename" \
       "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-auto-theme" \
       "$DST/config/includes.chroot/usr/libexec/aurelia/aurelia-setup-first-run"
+chmod 0755 "$DST/config/includes.chroot/usr/bin/aurelia-appbridge"
+chmod 0644 "$DST/config/includes.chroot/usr/share/applications/aurelia-appbridge.desktop" \
+           "$DST/config/includes.chroot/usr/share/applications/aurelia-appbridge-installer.desktop" \
+           "$DST/config/includes.chroot/usr/share/mime/packages/aurelia-appbridge.xml" \
+           "$DST/config/includes.chroot/usr/share/aurelia-appbridge/icons/aurelia-appbridge.svg" \
+           "$DST/config/includes.chroot/usr/share/aurelia-appbridge/icons/windows-app.svg"
 chmod 0644 "$DST/config/includes.chroot/etc/systemd/system/aurelia-oobe-rename.service" \
            "$DST/config/includes.chroot/usr/share/applications/aurelia-setup.desktop"
 for module in "$DST"/config/includes.chroot/usr/share/aurelia-setup/oobe/*.py \
@@ -127,6 +144,23 @@ python3 -m py_compile "$DST/config/includes.chroot/usr/share/aurelia-setup/aurel
     && PYTHONPATH="$DST/config/includes.chroot/usr/share/aurelia-setup" \
        python3 "$DST/config/includes.chroot/usr/share/aurelia-setup/aurelia-setup.py" --self-test \
     || { echo "OOBE SELF-TEST FAILED" >&2; exit 1; }
+
+# AppBridge: compile every module and run its detection self-test.
+for module in "$DST"/config/includes.chroot/usr/share/aurelia-appbridge/appbridge/*.py \
+              "$DST/config/includes.chroot/usr/share/aurelia-appbridge/aurelia-appbridge.py"; do
+    python3 -m py_compile "$module" || { echo "SYNTAX ERROR: $module" >&2; exit 1; }
+done
+python3 - "$DST/config/includes.chroot/usr/share/aurelia-appbridge" <<'PY'
+import sys
+sys.path.insert(0, sys.argv[1])
+from appbridge import catalog, gpu, pe, sandbox  # noqa: F401
+assert catalog.get("capcut"), "capcut profile missing"
+assert catalog.get("capcut")["unsupported_versions"]["min_major"] == 6
+assert gpu.MODES["balanced"] and sandbox.describe()["caveat"]
+print("AppBridge self-test passed")
+PY
+[ -x "$DST/config/includes.chroot/usr/bin/aurelia-appbridge" ] || \
+    { echo "aurelia-appbridge is not executable" >&2; exit 1; }
 
 for hook in "$DST"/config/hooks/*.hook.chroot "$DST"/config/hooks/normal/*.hook.chroot; do
     sh -n "$hook" || { echo "SYNTAX ERROR: $hook" >&2; exit 1; }

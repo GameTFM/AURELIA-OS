@@ -66,6 +66,7 @@ chmod 0440 /etc/sudoers.d/90-aurelia-live
 
 fc-cache -f
 update-desktop-database /usr/share/applications || true
+update-mime-database /usr/share/mime || true
 
 # live-build builds the Casper initramfs. Calamares refreshes the target
 # initramfs after removing live-config diverts; doing it here can be
