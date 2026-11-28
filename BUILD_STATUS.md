@@ -1,6 +1,26 @@
 # Build status
 
-## Current: build 15 — PASS, published
+## Current: build 16 — PASS, not published
+
+Windows applications are in the image: Aurelia AppBridge, its Wine backend,
+the EXE/MSI associations and the OOBE "Windows apps" page.
+
+| Field | Value |
+|---|---|
+| Command | `wsl -d AURELIA-BUILD -u root -- bash -lc 'cd /mnt/c/Users/karth/Downloads/AURELIA-OS && bash build/ci/final-build.sh'` |
+| Result | `BUILD_EXIT=0` |
+| Started | 2026-11-28T12:21:51-05:00 |
+| ISO written | 2026-11-28 15:52 |
+| Size | 2,487,599,104 bytes |
+| SHA-256 | `91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082` |
+| Build log | `build/ci/iso-build-19.log` |
+| Payload verifier | `AURELIA payload verification OK` |
+| Static checks | `PASS: 301 static checks` (`distro/scripts/validate.py`) |
+| Self-tests in the build | OOBE 15 screens OK, AppBridge self-test passed |
+| Artifact | `/opt/aurelia/distro/live-image-amd64.hybrid.iso` + `.sha256`, re-checked with `sha256sum -c` |
+| Copy for handing over | `build/ci/artifact/aurelia-1.0-build16.iso` + `.sha256` (same digest) |
+
+### Previous: build 15 — PASS, published
 
 | Field | Value |
 |---|---|
@@ -78,8 +98,17 @@ the serial chardev drops output written before a client attaches (so boots use
 `SERIAL_WAIT=on`), and `-kernel` boots on this host while the ISO's own GRUB does
 not.
 
-## Next: build 16
+## Next: build 17
 
+- Windows applications: the measured installs (7-Zip, Notepad++, VLC) were run
+  against Wine 10.0 on the build host, not from a booted image; boot the ISO and
+  repeat one install to prove the shipped Wine packaging and the AppBridge
+  association path.
+- CapCut 9.x installs but its editor never opens a window (see
+  `KNOWN_ISSUES.md`); it is catalogued unsupported. Re-test only when a build
+  under 6.0 is available or a DXVK/wine change is worth measuring.
+- No GPU is available here, so preview, export, GPU modes and VKD3D are
+  unverified and must stay described as such.
 - Panel surfaces: compare the panel view's layer-shell state under a GPU-backed
   session; if the VM is the only failing environment, document that rather than
   changing the layout again.

@@ -1,13 +1,26 @@
 # Continuation checkpoint
 
-Written 2026-11-28 after publishing build 15.
+Written 2026-11-28 after build 16 was built locally.
 
 ## Where things stand
 
-Build 15 (`BUILD_EXIT=0`, verifier **25/25**) is published as
-`aurelia-1.0-solstice-20261128`. SHA-256:
-`a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118`.
-ISO size: 2,475,753,472 bytes.
+Build 16 (`BUILD_EXIT=0`, payload verifier OK, `PASS: 301 static checks`) adds
+Aurelia AppBridge and is **built but not published**. SHA-256:
+`91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082`, size
+2,487,599,104 bytes. It sits at `/opt/aurelia/distro/live-image-amd64.hybrid.iso`
+and is copied to `build/ci/artifact/aurelia-1.0-build16.iso` with a `.sha256`
+next to it.
+
+Windows applications are measured on the build host, not yet from a booted
+image: 7-Zip 24.08, Notepad++ 8.9.9.1 and VLC 3.0.21 install and launch under
+Wine 10.0, while CapCut 9.6.0.4097 installs and then never opens its editor
+window, so it is catalogued unsupported. Details in `TEST_REPORT.md` and
+`KNOWN_ISSUES.md`.
+
+Build 15 (`BUILD_EXIT=0`, verifier **25/25**) is still the published release,
+`aurelia-1.0-solstice-20261128`, SHA-256
+`a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118`,
+2,475,753,472 bytes.
 
 Resolved on build 15:
 

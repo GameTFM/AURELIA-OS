@@ -2,6 +2,11 @@
 
 Last updated: 2026-11-28, after build 15 (published).
 
+Build 16 is built locally (`BUILD_EXIT=0`, 2,487,599,104 bytes, SHA-256
+`91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082`) and is
+**not published**; it adds Aurelia AppBridge for Windows applications. Build 15
+below is still the downloadable release. See `BUILD_STATUS.md`.
+
 ## What AURELIA is
 
 A real, installable Linux desktop distribution: Ubuntu 26.04 LTS "Resolute"
