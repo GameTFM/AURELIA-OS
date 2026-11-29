@@ -18,6 +18,19 @@ legacy research track. They are not the base of the current distribution.
 > [`distro/VERIFICATION.md`](distro/VERIFICATION.md) for the exact evidence and
 > open gaps before calling this a finished release.
 
+## Download
+
+| What | Download |
+|---|---|
+| **AureliaOS 1.0 “Solstice” — VM / live image** (build 15, 2.4 GB in six parts) | [Release `aurelia-1.0-solstice-20261128`](https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261128) |
+| **Aurelia Intelligence — official Windows app** (`.exe`, 145 MB, unsigned) | [Aurelia-Intelligence-Setup-1.0.0.exe](https://github.com/GameTFM/AURELIA-OS/releases/download/aurelia-intelligence-1.0.0/Aurelia-Intelligence-Setup-1.0.0.exe) |
+
+The image is the same one `vm/` boots: download the six `aurelia-1.0-solstice.iso.part-*`
+files, join them, verify the SHA-256 and then run it in QEMU or write it to USB —
+see [Get the image](#get-the-image). The `.exe` is the assistant only, for
+Windows 10/11 x64, and needs a local model host such as Ollama; it is unsigned,
+so SmartScreen warns on first run. Every release ships its own `*.sha256`.
+
 ## Stack
 
 | Component | Choice |
