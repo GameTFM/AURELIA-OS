@@ -1,0 +1,18 @@
+[Unit]
+Description=Aurelia Intelligence — local AI assistant
+Documentation=file:/usr/share/doc/aurelia-intelligence/
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+# Resident assistant: starts with the session, lives in the tray, answers from
+# the global shortcut. It starts hidden so logging in does not pop a window.
+ExecStart=/usr/bin/aurelia-intelligence --overlay --hidden
+Restart=on-failure
+RestartSec=3
+# Keep it in the user session so clipboard and window context work.
+Slice=session.slice
+
+[Install]
+WantedBy=graphical-session.target

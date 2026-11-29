@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Aurelia Intelligence</title>
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/views.css" />
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-brand">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="titlebar-name">Aurelia <span class="thin">Intelligence</span></span>
+      </div>
+      <div class="titlebar-center" id="titlebar-center"></div>
+      <div class="titlebar-actions">
+        <span class="offline-badge" title="No network is used by this application">
+          <span class="dot"></span> Offline
+        </span>
+        <button class="winbtn" data-win="minimize" aria-label="Minimise"><svg viewBox="0 0 10 10"><path d="M2 5h6"/></svg></button>
+        <button class="winbtn" data-win="maximize" aria-label="Maximise"><svg viewBox="0 0 10 10"><rect x="2" y="2" width="6" height="6" rx="1"/></svg></button>
+        <button class="winbtn close" data-win="close" aria-label="Close"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></button>
+      </div>
+    </header>
+
+    <div class="body">
+      <nav class="sidebar" id="sidebar">
+        <div class="nav-group">
+          <button class="nav-item" data-view="home">
+            <span class="nav-icon" data-icon="home"></span><span class="nav-label">Home</span>
+          </button>
+          <button class="nav-item" data-view="chat">
+            <span class="nav-icon" data-icon="chat"></span><span class="nav-label">Chat</span>
+          </button>
+          <button class="nav-item" data-view="models">
+            <span class="nav-icon" data-icon="cpu"></span><span class="nav-label">AI Models</span>
+          </button>
+          <button class="nav-item" data-view="projects">
+            <span class="nav-icon" data-icon="folder"></span><span class="nav-label">Projects</span>
+          </button>
+          <button class="nav-item" data-view="documents">
+            <span class="nav-icon" data-icon="doc"></span><span class="nav-label">Documents</span>
+          </button>
+          <button class="nav-item" data-view="memory">
+            <span class="nav-icon" data-icon="memory"></span><span class="nav-label">Memory</span>
+          </button>
+          <button class="nav-item" data-view="voice">
+            <span class="nav-icon" data-icon="mic"></span><span class="nav-label">Voice</span>
+          </button>
+        </div>
+        <div class="sidebar-foot">
+          <div class="engine-chip" id="engine-chip">
+            <span class="dot"></span><span class="engine-text">Checking engine…</span>
+          </div>
+          <button class="nav-item" data-view="settings">
+            <span class="nav-icon" data-icon="settings"></span><span class="nav-label">Settings</span>
+          </button>
+        </div>
+      </nav>
+
+      <main class="stage" id="stage">
+        <section class="view" data-view-panel="home" hidden></section>
+        <section class="view" data-view-panel="chat" hidden></section>
+        <section class="view" data-view-panel="models" hidden></section>
+        <section class="view" data-view-panel="projects" hidden></section>
+        <section class="view" data-view-panel="documents" hidden></section>
+        <section class="view" data-view-panel="memory" hidden></section>
+        <section class="view" data-view-panel="voice" hidden></section>
+        <section class="view" data-view-panel="settings" hidden></section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-root" id="modal-root" hidden></div>
+  <div class="toast-root" id="toast-root"></div>
+  <div class="lock-screen" id="lock-screen" hidden>
+    <div class="lock-card">
+      <div class="lock-mark"></div>
+      <h1>Aurelia is locked</h1>
+      <p>Enter your PIN to unlock your conversations, memory and documents.</p>
+      <input id="lock-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" />
+      <div class="lock-error" id="lock-error"></div>
+      <button class="btn primary" id="lock-submit">Unlock</button>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

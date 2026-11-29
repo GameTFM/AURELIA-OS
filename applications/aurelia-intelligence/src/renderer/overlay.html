@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
+  <title>Aurelia</title>
+  <link rel="stylesheet" href="styles/base.css" />
+  <link rel="stylesheet" href="styles/overlay.css" />
+</head>
+<body class="overlay-body">
+  <div class="overlay" id="overlay">
+    <header class="overlay-head">
+      <span class="mark"></span>
+      <div class="overlay-head-text">
+        <span class="overlay-title">Aurelia</span>
+        <span class="overlay-context" id="context-line">Reading your desktop…</span>
+      </div>
+      <span class="offline-badge" id="engine-badge" style="margin:0" title="Answers come from a model running on this computer"><span class="dot" id="engine-dot"></span><span id="engine-label">checking…</span></span>
+      <button class="winbtn" id="hide" aria-label="Hide"><svg viewBox="0 0 10 10"><path d="M2.5 2.5l5 5M7.5 2.5l-5 5"/></svg></button>
+    </header>
+
+    <div class="chips" id="chips"></div>
+
+    <div class="overlay-answer" id="answer" hidden>
+      <div class="msg-meta" id="answer-meta"></div>
+      <div class="md" id="answer-body"></div>
+      <div id="answer-extra"></div>
+    </div>
+
+    <div class="overlay-suggestions" id="suggestions"></div>
+
+    <div class="overlay-compose">
+      <textarea id="ask" rows="1" placeholder="Ask about what you're doing…"></textarea>
+      <div class="overlay-compose-bar">
+        <button class="btn ghost icon" id="screen" title="Let Aurelia look at your screen (local vision model)"><span data-icon="screen"></span></button>
+        <button class="btn ghost icon" id="voice" title="Push to talk"><span data-icon="mic"></span></button>
+        <span class="composer-hint" id="model-hint">local model</span>
+        <button class="btn primary send" id="send" title="Ask (Enter)"><span data-icon="send"></span></button>
+      </div>
+    </div>
+
+    <footer class="overlay-foot">
+      <span id="capabilities" class="tiny faint"></span>
+      <button class="btn ghost sm" id="open-app">Open Aurelia</button>
+    </footer>
+  </div>
+  <script type="module" src="js/overlay.js"></script>
+</body>
+</html>

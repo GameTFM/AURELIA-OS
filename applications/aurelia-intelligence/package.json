@@ -1,0 +1,69 @@
+{
+  "name": "aurelia-intelligence",
+  "productName": "Aurelia Intelligence",
+  "version": "1.0.0",
+  "description": "Aurelia Intelligence - a private, offline-first local AI assistant for Windows and AureliaOS.",
+  "main": "electron/main.js",
+  "author": "Aurelia",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "start": "npm run vendor && electron .",
+    "dev": "npm run vendor && electron . --dev",
+    "test": "node --test tests/",
+    "dist": "npm run vendor && electron-builder --win nsis --x64",
+    "dist:portable": "npm run vendor && electron-builder --win dir --x64",
+    "dist:linux": "npm run vendor && electron-builder --linux dir AppImage --x64"
+  },
+  "build": {
+    "appId": "os.aurelia.intelligence",
+    "productName": "Aurelia Intelligence",
+    "directories": {
+      "output": "release",
+      "buildResources": "assets"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "assets/icon.png"
+    },
+    "linux": {
+      "target": [
+        "dir",
+        "AppImage"
+      ],
+      "category": "Utility",
+      "executableName": "aurelia-intelligence",
+      "icon": "assets/icon.png",
+      "synopsis": "Your private, offline AI assistant",
+      "description": "Aurelia Intelligence runs a local model on your own computer: chat, code, documents, memory and voice, with no account and no cloud."
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Aurelia Intelligence"
+    }
+  },
+  "dependencies": {
+    "dompurify": "^3.5.0",
+    "fflate": "^0.8.3",
+    "marked": "^18.3.0",
+    "pdfjs-dist": "^6.5.438",
+    "sql.js": "^1.17.0"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

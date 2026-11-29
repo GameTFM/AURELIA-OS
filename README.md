@@ -33,6 +33,7 @@ legacy research track. They are not the base of the current distribution.
 | Kernel | Ubuntu `linux-image-generic` |
 | Tooling | C++, Python, Bash, QML/JavaScript |
 | ISO builder | live-build with Casper |
+| Assistant | Aurelia Intelligence: local models, desktop-aware `Ctrl+Space` overlay, tray-resident |
 
 ## Latest verified build
 

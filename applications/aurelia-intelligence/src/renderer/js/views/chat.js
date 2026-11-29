@@ -1,0 +1,827 @@
+import { api, store, allModels, activeEngineInfo, on, fire } from '../state.js';
+import { h, icon, timeAgo, toast, confirmDialog, promptDialog, copyText, debounce, fmtBytes } from '../ui.js';
+import { renderMarkdown, wireMarkdown } from '../markdown.js';
+import { startCapture, stopCapture, currentLevel, playWavBase64, micSupported } from '../audio.js';
+import { navigate } from '../app.js';
+
+const state = {
+  id: null,
+  conversation: null,
+  conversations: [],
+  streaming: false,
+  query: '',
+  team: false,
+  docs: [],
+  recording: false,
+};
+
+const refs = {};
+let streamTarget = null;
+let streamBuffer = '';
+let thinkBuffer = '';
+let renderTimer = null;
+let paintQueued = false;
+let micTimer = null;
+let levelRaf = null;
+let unsubs = [];
+
+/* --------------------------------------------------------------------- helpers */
+
+function paintStream() {
+  if (!streamTarget) return;
+  const md = streamTarget.querySelector('.md');
+  if (!md) return;
+  md.innerHTML = renderMarkdown(streamBuffer) + '<span class="cursor"></span>';
+  wireMarkdown(md);
+  if (paintQueued) scrollToBottom();
+}
+
+function schedulePaint() {
+  paintQueued = true;
+  if (renderTimer) return;
+  renderTimer = setTimeout(() => {
+    renderTimer = null;
+    paintQueued = false;
+    paintStream();
+  }, 60);
+}
+
+function scrollToBottom(force = false) {
+  const t = refs.thread;
+  if (!t) return;
+  const near = t.scrollHeight - t.scrollTop - t.clientHeight < 160;
+  if (near || force) t.scrollTop = t.scrollHeight;
+}
+
+function setStreaming(on_) {
+  state.streaming = on_;
+  if (!refs.sendBtn) return;
+  refs.sendBtn.disabled = on_ === false ? !refs.input.value.trim() : false;
+  refs.sendBtn.innerHTML = on_ ? icon('stop', 15) : icon('send', 16);
+  refs.sendBtn.title = on_ ? 'Stop generating' : 'Send (Enter)';
+  refs.sendBtn.classList.toggle('primary', !on_);
+  if (refs.micBtn) refs.micBtn.disabled = on_;
+}
+
+/* -------------------------------------------------------------------- history */
+
+function convoRow(c) {
+  const active = c.id === state.id;
+  return h('div', {
+    class: `convo-item ${active ? 'active' : ''}`,
+    dataset: { id: c.id },
+    role: 'button',
+    tabindex: '0',
+    onclick: (e) => { if (!e.target.closest('[data-act]')) openConversation(c.id); },
+    onkeydown: (e) => { if (e.key === 'Enter') openConversation(c.id); },
+  },
+    h('div', { class: 'title' }, c.title),
+    h('div', { class: 'sub' }, `${c.messageCount} message${c.messageCount === 1 ? '' : 's'} · ${timeAgo(c.updatedAt)}`),
+    h('div', { class: 'row row-actions', style: 'margin-top:4px' },
+      h('button', {
+        class: 'btn ghost sm', dataset: { act: 'export' }, title: 'Export',
+        onclick: async (e) => { e.stopPropagation(); await exportConversation(c.id, 'markdown'); },
+      }, icon('export', 13)),
+      h('button', {
+        class: 'btn ghost sm', dataset: { act: 'rename' }, title: 'Rename',
+        onclick: async (e) => {
+          e.stopPropagation();
+          const name = await promptDialog({ title: 'Rename conversation', label: 'Title', value: c.title });
+          if (name) {
+            await api.chat.update(c.id, { title: name });
+            await loadList(state.query);
+            if (c.id === state.id) refs.title.textContent = name;
+          }
+        },
+      }, icon('edit', 13)),
+      h('button', {
+        class: 'btn ghost sm', dataset: { act: 'delete' }, title: 'Delete',
+        onclick: async (e) => {
+          e.stopPropagation();
+          const ok = await confirmDialog({ title: 'Delete conversation', message: `"${c.title}" and all of its messages will be removed from this computer.`, confirmLabel: 'Delete', danger: true });
+          if (!ok) return;
+          await api.chat.remove(c.id);
+          if (state.id === c.id) { state.id = null; state.conversation = null; renderEmptyThread(); }
+          await loadList(state.query);
+          toast('Conversation deleted');
+        },
+      }, icon('trash', 13))
+    )
+  );
+}
+
+async function loadList(query = '') {
+  state.conversations = await api.chat.list({ query }).catch(() => []);
+  if (!refs.list) return;
+  refs.list.innerHTML = '';
+  if (!state.conversations.length) {
+    refs.list.append(h('div', { class: 'empty', style: 'padding:24px 10px' },
+      h('p', { class: 'tiny' }, query ? 'No conversations match.' : 'No conversations yet.')));
+    return;
+  }
+  for (const c of state.conversations) refs.list.append(convoRow(c));
+}
+
+/* ---------------------------------------------------------------- thread render */
+
+function renderEmptyThread() {
+  if (!refs.threadInner) return;
+  refs.threadInner.innerHTML = '';
+  refs.title.textContent = 'New conversation';
+  refs.threadInner.append(
+    h('div', { class: 'empty' },
+      h('div', { class: 'avatar', style: 'width:44px;height:44px;font-size:14px' }, 'AI'),
+      h('h3', {}, activeEngineInfo() ? 'Ask Aurelia anything' : 'No local engine is running'),
+      h('p', {}, activeEngineInfo()
+        ? 'Answers are generated by the model on this computer. Nothing leaves the machine.'
+        : 'Start Ollama (or llama.cpp / LM Studio) and install a model, then come back. Aurelia never simulates a reply.'),
+      !activeEngineInfo() ? h('button', { class: 'btn primary', onclick: () => navigate('models') }, 'Open AI Models') : null
+    )
+  );
+}
+
+function messageNode(m) {
+  if (m.role === 'user') {
+    return h('div', { class: 'msg user', dataset: { id: m.id } },
+      h('div', { class: 'msg-body' },
+        h('div', { class: 'msg-user-text' }, m.content),
+        h('div', { class: 'msg-actions', style: 'justify-content:flex-end' },
+          h('button', { class: 'btn ghost sm', title: 'Copy', onclick: async () => { await copyText(m.content); toast('Copied'); } }, icon('copy', 13)),
+          h('button', { class: 'btn ghost sm', title: 'Edit and resend', onclick: () => editMessage(m) }, icon('edit', 13)),
+        )
+      )
+    );
+  }
+  if (m.role === 'system') {
+    return h('div', { class: 'msg' }, h('div', { class: 'msg-body' }, h('div', { class: 'pill' }, m.content)));
+  }
+  const meta = m.meta || {};
+  const node = h('div', { class: 'msg assistant', dataset: { id: m.id } },
+    h('div', { class: 'avatar' }, 'AI'),
+    h('div', { class: 'msg-body' },
+      h('div', { class: 'msg-meta' },
+        h('span', {}, m.model || meta.model || 'model'),
+        meta.tokensPerSecond ? h('span', {}, `${meta.tokensPerSecond} tok/s`) : null,
+        meta.retrieval ? h('span', { class: 'pill' }, `${meta.retrieval.mode === 'semantic' ? 'semantic' : 'keyword'} retrieval · ${meta.retrieval.count}`) : null,
+        meta.stopped ? h('span', { class: 'pill warn' }, 'stopped') : null
+      ),
+      meta.thinking ? h('details', { class: 'thinking' },
+        h('summary', {}, 'Reasoning'),
+        h('pre', {}, meta.thinking)
+      ) : null,
+      h('div', { class: 'md', html: renderMarkdown(m.content) }),
+      h('div', { class: 'msg-actions' },
+        h('button', { class: 'btn ghost sm', title: 'Copy', onclick: async () => { await copyText(m.content); toast('Copied'); } }, icon('copy', 13)),
+        h('button', { class: 'btn ghost sm', title: 'Speak', onclick: () => speak(m.content) }, icon('speaker', 13)),
+        h('button', { class: 'btn ghost sm', title: 'Regenerate', onclick: () => regenerate() }, icon('refresh', 13))
+      )
+    )
+  );
+  wireMarkdown(node);
+  if (meta.collaboration) node.querySelector('.msg-body').append(collabDetails(meta.collaboration));
+  return node;
+}
+
+function collabDetails(collab) {
+  const wrap = h('details', { class: 'thinking' }, h('summary', {}, `Team output · ${collab.roles.length} models${collab.coordinatorModel ? ` · merged by ${collab.coordinatorModel}` : ''}`));
+  for (const r of collab.roles) {
+    wrap.append(h('div', { style: 'margin-top:10px' },
+      h('div', { class: 'tiny faint' }, `${r.role.toUpperCase()} · ${r.model}`),
+      h('div', { class: 'md', html: renderMarkdown(r.text) })
+    ));
+  }
+  return wrap;
+}
+
+function renderThread() {
+  const c = state.conversation;
+  refs.threadInner.innerHTML = '';
+  if (!c) return renderEmptyThread();
+  refs.title.textContent = c.title;
+  if (!c.messages.length) return renderEmptyThread();
+  for (const m of c.messages) refs.threadInner.append(messageNode(m));
+  requestAnimationFrame(() => scrollToBottom(true));
+}
+
+/* ------------------------------------------------------------------ open / new */
+
+export async function openConversation(id) {
+  try {
+    state.conversation = await api.chat.get(id);
+    state.id = id;
+    const allDocs = await api.docs.list().catch(() => []);
+    state.docs = allDocs.filter((d) => (state.conversation.documentIds || []).includes(d.id));
+    if (refs.modeSelect) refs.modeSelect.value = state.conversation.mode;
+    await loadList(state.query);
+    renderThread();
+    renderDocChips();
+    refs.input && refs.input.focus();
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+export function newChat() {
+  state.id = null;
+  state.conversation = null;
+  state.docs = [];
+  if (refs.threadInner) {
+    renderEmptyThread();
+    loadList(state.query);
+    renderDocChips();
+    refs.input && refs.input.focus();
+  }
+}
+
+export function activeConversationId() {
+  return state.id;
+}
+
+async function ensureConversation() {
+  if (state.conversation) return state.conversation;
+  const model = store.settings.activeModel || (allModels()[0] && allModels()[0].name) || '';
+  const convo = await api.chat.create({
+    mode: refs.modeSelect ? refs.modeSelect.value : 'chat',
+    model,
+    documentIds: state.docs.map((d) => d.id),
+  });
+  state.conversation = convo;
+  state.id = convo.id;
+  await loadList(state.query);
+  renderEmptyThread();
+  return convo;
+}
+
+/* --------------------------------------------------------------------- sending */
+
+async function send() {
+  if (state.streaming) return;
+  const text = refs.input.value.trim();
+  if (!text) return;
+  const convo = await ensureConversation().catch((err) => { toast(err.message, 'error'); return null; });
+  if (!convo) return;
+
+  refs.input.value = '';
+  autoGrow();
+  setSendEnabled();
+  refs.threadInner.querySelector('.empty')?.remove();
+
+  // Optimistic user bubble; the stored id arrives with the response.
+  refs.threadInner.append(messageNode({ id: 'pending-user', role: 'user', content: text }));
+  scrollToBottom(true);
+
+  if (state.team) {
+    await runTeam(convo.id, text);
+    return;
+  }
+
+  setStreaming(true);
+  try {
+    const result = await api.chat.send({ conversationId: convo.id, text, model: store.settings.activeModel || '' });
+    if (result && result.message) {
+      state.conversation = await api.chat.get(convo.id);
+      await loadList(state.query);
+      refs.title.textContent = state.conversation.title;
+      if (store.settings.voiceAutoSpeak && result.message.content) speak(result.message.content);
+    }
+  } catch (err) {
+    showEngineError(err.message);
+  } finally {
+    setStreaming(false);
+    if (streamTarget) { streamTarget = null; }
+  }
+}
+
+function showEngineError(message) {
+  setStreaming(false);
+  if (streamTarget) {
+    const body = streamTarget.querySelector('.msg-body');
+    if (body) {
+      body.querySelector('.md').innerHTML = `<div class="pill bad">Engine error</div><p class="muted" style="margin-top:8px">${message}</p>`;
+    }
+    streamTarget = null;
+  } else {
+    refs.threadInner.append(h('div', { class: 'card', style: 'border-color:rgba(255,107,107,.35)' },
+      h('div', { class: 'card-title' }, 'The model could not answer'),
+      h('p', { class: 'muted', style: 'margin:8px 0 12px' }, message),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => navigate('models') }, 'Open AI Models'),
+        h('button', { class: 'btn ghost', onclick: () => navigate('settings') }, 'Settings')
+      )
+    ));
+  }
+  toast(message, 'error', 7000);
+}
+
+async function regenerate() {
+  if (!state.id || state.streaming) return;
+  const nodes = refs.threadInner.querySelectorAll('.msg.assistant');
+  nodes[nodes.length - 1]?.remove();
+  setStreaming(true);
+  try {
+    await api.chat.regenerate({ conversationId: state.id, model: store.settings.activeModel || '' });
+    state.conversation = await api.chat.get(state.id);
+  } catch (err) {
+    showEngineError(err.message);
+  } finally {
+    setStreaming(false);
+  }
+}
+
+async function editMessage(m) {
+  if (state.streaming) { toast('Wait for the current answer to finish.', 'error'); return; }
+  const text = await promptDialog({ title: 'Edit your message', message: 'The answer and everything after it will be regenerated.', value: m.content });
+  if (!text || text === m.content) return;
+  setStreaming(true);
+  try {
+    await api.chat.edit({ conversationId: state.id, messageId: m.id, content: text });
+    state.conversation = await api.chat.get(state.id);
+    renderThread();
+  } catch (err) {
+    showEngineError(err.message);
+  } finally {
+    setStreaming(false);
+  }
+}
+
+async function stop() {
+  if (!state.id) return;
+  await api.chat.stop(state.id);
+}
+
+/* --------------------------------------------------------------------- team mode */
+
+async function runTeam(conversationId, text) {
+  setStreaming(true);
+  const panel = h('div', { class: 'card', style: 'margin-bottom:10px' },
+    h('div', { class: 'card-title' }, 'Team answering…'),
+    h('div', { class: 'role-list', style: 'margin-top:8px;display:flex;flex-direction:column;gap:8px' })
+  );
+  refs.threadInner.append(panel);
+  scrollToBottom(true);
+  try {
+    const res = await api.collaboration.run({ conversationId, text });
+    panel.remove();
+    state.conversation = await api.chat.get(conversationId);
+    await loadList(state.query);
+    renderThread();
+    if (res && res.message && store.settings.voiceAutoSpeak) speak(res.message.content);
+  } catch (err) {
+    panel.remove();
+    showEngineError(err.message);
+  } finally {
+    setStreaming(false);
+  }
+}
+
+/* ------------------------------------------------------------------------ voice */
+
+async function startMic() {
+  if (!micSupported()) { toast('No microphone is available.', 'error'); return; }
+  try {
+    await startCapture();
+    state.recording = true;
+    refs.micBtn.classList.add('recording');
+    refs.micBtn.innerHTML = icon('stop', 15);
+    toast('Listening… click the mic again to transcribe.', 'info', 2600);
+    levelRaf = setInterval(() => {
+      if (!refs.micBtn) return;
+      const lvl = currentLevel();
+      refs.micBtn.style.transform = `scale(${1 + lvl * 0.08})`;
+    }, 90);
+  } catch (err) {
+    toast(`Microphone unavailable: ${err.message}`, 'error');
+  }
+}
+
+async function stopMicAndTranscribe() {
+  clearInterval(levelRaf);
+  levelRaf = null;
+  state.recording = false;
+  refs.micBtn.classList.remove('recording');
+  refs.micBtn.style.transform = '';
+  refs.micBtn.innerHTML = icon('mic', 16);
+  refs.micBtn.disabled = true;
+  try {
+    const { wav, durationMs } = await stopCapture();
+    if (durationMs < 350) { toast('That was too short to transcribe.', 'error'); return; }
+    toast('Transcribing locally…', 'info', 2000);
+    const res = await api.voice.transcribe(wav, { modelPath: store.settings.voiceSttModel || '' });
+    if (!res.text) { toast('No speech recognised.', 'error'); return; }
+    refs.input.value = refs.input.value ? `${refs.input.value} ${res.text}` : res.text;
+    autoGrow();
+    setSendEnabled();
+    refs.input.focus();
+  } catch (err) {
+    toast(err.message, 'error', 7000);
+  } finally {
+    refs.micBtn.disabled = false;
+  }
+}
+
+async function speak(text) {
+  try {
+    const { wav } = await api.voice.speak(text, { voicePath: store.settings.voiceTtsModel || '', rate: store.settings.voiceRate || 1 });
+    await playWavBase64(wav);
+  } catch (err) {
+    toast(err.message, 'error', 7000);
+  }
+}
+
+/* -------------------------------------------------------------------- documents */
+
+function renderDocChips() {
+  if (!refs.docChips) return;
+  refs.docChips.innerHTML = '';
+  for (const d of state.docs) {
+    refs.docChips.append(h('span', { class: 'attach-chip' },
+      `${d.name}`,
+      h('button', { class: 'btn ghost sm', style: 'padding:0 2px', onclick: () => { state.docs = state.docs.filter((x) => x.id !== d.id); renderDocChips(); persistDocs(); } }, icon('close', 11))
+    ));
+  }
+}
+
+async function persistDocs() {
+  if (state.id) await api.chat.update(state.id, { documentIds: state.docs.map((d) => d.id) }).catch(() => {});
+}
+
+async function attachDocuments() {
+  const docs = await api.docs.list();
+  if (!docs.length) {
+    toast('No documents imported yet.', 'error');
+    navigate('documents');
+    return;
+  }
+  const root = document.getElementById('modal-root');
+  root.hidden = false;
+  root.innerHTML = '';
+  const close = () => { root.hidden = true; root.innerHTML = ''; };
+  const selected = new Set(state.docs.map((d) => d.id));
+  const list = h('div', { style: 'display:flex;flex-direction:column;gap:6px;max-height:50vh;overflow:auto' });
+  for (const d of docs) {
+    const checked = selected.has(d.id);
+    const row = h('label', { class: 'list-row', style: 'cursor:pointer' },
+      h('input', { type: 'checkbox', checked: checked ? 'checked' : null }),
+      h('div', { style: 'flex:1' }, h('div', { class: 'name' }, d.name), h('div', { class: 'meta' }, `${d.kind.toUpperCase()} · ${d.chunkCount} parts · ${fmtBytes(d.size)}`))
+    );
+    row.querySelector('input').addEventListener('change', (e) => {
+      if (e.target.checked) selected.add(d.id); else selected.delete(d.id);
+    });
+    list.append(row);
+  }
+  const modal = h('div', { class: 'modal' },
+    h('h2', {}, 'Use documents in this chat'),
+    h('p', {}, 'The most relevant passages are added to the prompt for each question. Files stay on this computer.'),
+    list,
+    h('div', { class: 'modal-actions' },
+      h('button', { class: 'btn', onclick: close }, 'Cancel'),
+      h('button', {
+        class: 'btn primary',
+        onclick: async () => {
+          state.docs = docs.filter((d) => selected.has(d.id));
+          close();
+          renderDocChips();
+          await persistDocs();
+          toast(`${state.docs.length} document${state.docs.length === 1 ? '' : 's'} attached`);
+        },
+      }, 'Attach')
+    )
+  );
+  root.append(modal);
+}
+
+/* -------------------------------------------------------------------- exporting */
+
+async function exportConversation(id, format) {
+  try {
+    const res = await api.chat.export(id, format);
+    if (res.saved) toast(`Exported to ${res.path}`);
+  } catch (err) {
+    toast(err.message, 'error');
+  }
+}
+
+/* ------------------------------------------------------------------- proposals */
+
+function memoryCard(suggestion, done) {
+  return h('div', { class: 'proposal' },
+    h('div', { class: 'proposal-title' }, `Remember this? · ${suggestion.category}`),
+    h('div', { class: 'proposal-body' }, suggestion.content),
+    h('div', { class: 'row' },
+      h('button', {
+        class: 'btn primary sm',
+        onclick: async (e) => {
+          e.target.closest('.proposal').remove();
+          try {
+            await api.memory.add({ content: suggestion.content, category: suggestion.category });
+            toast('Saved to memory');
+            done && done();
+          } catch (err) { toast(err.message, 'error'); }
+        },
+      }, 'Save to memory'),
+      h('button', { class: 'btn ghost sm', onclick: (e) => e.target.closest('.proposal').remove() }, 'Not now')
+    )
+  );
+}
+
+function actionCard(action) {
+  return h('div', { class: 'proposal', dataset: { actionId: action.id } },
+    h('div', { class: 'proposal-title' }, 'Aurelia wants to do something'),
+    h('div', { class: 'proposal-body' }, action.preview || action.label),
+    h('div', { class: 'tiny faint' }, 'Nothing happens until you approve it.'),
+    h('div', { class: 'row' },
+      h('button', {
+        class: 'btn primary sm',
+        onclick: async (e) => {
+          const btn = e.target;
+          btn.disabled = true;
+          try {
+            await api.automation.confirm(action.id);
+            btn.closest('.proposal').remove();
+            toast('Done');
+          } catch (err) {
+            btn.disabled = false;
+            toast(err.message, 'error');
+          }
+        },
+      }, 'Approve'),
+      h('button', {
+        class: 'btn ghost sm',
+        onclick: async (e) => { await api.automation.cancel(action.id); e.target.closest('.proposal').remove(); },
+      }, 'Cancel')
+    )
+  );
+}
+
+/* ------------------------------------------------------------------------ mount */
+
+export async function mount(root) {
+  root.innerHTML = '';
+  state.query = '';
+
+  refs.list = h('div', { class: 'chat-list' });
+  refs.title = h('div', { class: 'chat-title' }, 'New conversation');
+  refs.thread = h('div', { class: 'thread' });
+  refs.threadInner = h('div', { class: 'thread-inner' });
+  refs.thread.append(refs.threadInner);
+  refs.input = h('textarea', { placeholder: 'Ask anything…  Enter to send, Shift+Enter for a new line', rows: '1' });
+  refs.sendBtn = h('button', { class: 'btn primary send', title: 'Send', onclick: () => (state.streaming ? stop() : send()) });
+  refs.micBtn = h('button', { class: 'btn ghost icon', title: 'Push to talk (local whisper.cpp)', onclick: () => (state.recording ? stopMicAndTranscribe() : startMic()) });
+  refs.docChips = h('div', { class: 'row wrap', style: 'gap:6px;padding:0 6px 4px' });
+  refs.modeSelect = h('select', { class: 'select', title: 'Prompt mode' });
+  for (const m of store.modes) refs.modeSelect.append(h('option', { value: m.id, title: m.hint }, m.label));
+  refs.modeSelect.value = store.settings.defaultMode || 'chat';
+
+  const modelSelect = h('select', { class: 'select', title: 'Model' });
+  const modelList = allModels();
+  if (!modelList.length) modelSelect.append(h('option', { value: '' }, 'No model'));
+  for (const m of modelList) modelSelect.append(h('option', { value: m.name, selected: m.name === store.settings.activeModel ? 'selected' : null }, m.name));
+  if (!store.settings.activeModel && modelList[0]) modelSelect.value = modelList[0].name;
+  modelSelect.addEventListener('change', async () => {
+    await api.models.setActive(modelSelect.value);
+    store.settings.activeModel = modelSelect.value;
+    toast(`Now using ${modelSelect.value}`);
+    if (state.id) await api.chat.update(state.id, { model: modelSelect.value }).catch(() => {});
+  });
+
+  const teamBtn = h('button', {
+    class: `btn sm ${state.team ? 'primary' : ''}`,
+    title: 'Let several local models answer in different roles, then merge their answers',
+    onclick: async () => {
+      if (!store.settings.collaboration || !store.settings.collaboration.enabled) {
+        toast('Enable Team mode in Settings → Collaboration first.', 'error');
+        return;
+      }
+      state.team = !state.team;
+      teamBtn.classList.toggle('primary', state.team);
+      toast(state.team ? 'Team mode on: roles answer, a coordinator merges.' : 'Team mode off.', 'info');
+    },
+  }, 'Team');
+
+  refs.micBtn.innerHTML = icon('mic', 16);
+  refs.sendBtn.innerHTML = icon('send', 16);
+
+  const search = h('input', { class: 'input chat-search', placeholder: 'Search conversations', type: 'search' });
+  search.addEventListener('input', debounce(async () => {
+    state.query = search.value;
+    await loadList(state.query);
+  }, 180));
+
+  const side = h('div', { class: 'chat-side' },
+    h('div', { class: 'chat-side-head' },
+      h('button', { class: 'btn primary', style: 'flex:1', onclick: () => newChat() }, h('span', { html: icon('plus', 14) }), 'New chat')
+    ),
+    search,
+    refs.list,
+    h('div', { class: 'chat-side-foot' },
+      h('button', { class: 'btn ghost sm', style: 'flex:1', title: 'Export as Markdown', onclick: () => state.id && exportConversation(state.id, 'markdown') }, 'Export'),
+      h('button', { class: 'btn ghost sm', title: 'Export as JSON', onclick: () => state.id && exportConversation(state.id, 'json') }, 'JSON'),
+      h('button', {
+        class: 'btn ghost sm', title: 'Delete this conversation',
+        onclick: async () => {
+          if (!state.id) return;
+          const ok = await confirmDialog({ title: 'Delete conversation', message: 'This removes it from this computer.', confirmLabel: 'Delete', danger: true });
+          if (!ok) return;
+          await api.chat.remove(state.id);
+          state.id = null;
+          state.conversation = null;
+          renderEmptyThread();
+          await loadList(state.query);
+        },
+      }, icon('trash', 13))
+    )
+  );
+
+  const composer = h('div', { class: 'composer' },
+    h('div', { class: 'composer-inner' },
+      refs.docChips,
+      refs.input,
+      h('div', { class: 'composer-bar' },
+        h('button', { class: 'btn ghost icon', title: 'Attach documents', onclick: attachDocuments }, icon('attach', 16)),
+        refs.micBtn,
+        h('span', { class: 'composer-hint' }, 'Local model · no network'),
+        refs.modeSelect,
+        teamBtn,
+        refs.sendBtn
+      )
+    )
+  );
+
+  const main = h('div', { class: 'chat-main' },
+    h('div', { class: 'chat-top' },
+      refs.title,
+      h('span', { class: 'spacer' }),
+      modelSelect,
+      h('button', { class: 'btn ghost icon', title: 'Document context', onclick: attachDocuments }, icon('doc', 15))
+    ),
+    refs.thread,
+    composer
+  );
+
+  root.append(h('div', { class: 'chat-view' }, side, main));
+
+  autoGrow();
+  refs.input.addEventListener('input', () => { autoGrow(); setSendEnabled(); });
+  refs.input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (!state.streaming) send(); }
+  });
+  refs.modeSelect.addEventListener('change', async () => {
+    if (state.id) {
+      await api.chat.update(state.id, { mode: refs.modeSelect.value }).catch(() => {});
+      toast(`Mode: ${refs.modeSelect.options[refs.modeSelect.selectedIndex].text}`);
+    }
+  });
+  setSendEnabled();
+
+  await loadList('');
+  if (state.id) await openConversation(state.id); else renderEmptyThread();
+
+  const commitAndSend = async () => {
+    if (state.streaming) return;
+    if (!refs.input.value.trim()) return;
+    if (!allModels().length) {
+      toast('Install a model first: AI Models → download.', 'error');
+      navigate('models');
+      return;
+    }
+    await send();
+  };
+  refs.sendBtn.onclick = () => (state.streaming ? stop() : commitAndSend());
+
+  const onStats = on('stats', () => {});
+  const onSettings = on('settings', (s) => { if (!s.voiceAutoSpeak) return; });
+
+  unsubs = [onStats, onSettings];
+
+  return {
+    destroy() {
+      for (const u of unsubs) { try { u(); } catch { /* ignore */ } }
+      unsubs = [];
+      clearInterval(levelRaf);
+      clearTimeout(micTimer);
+      clearTimeout(renderTimer);
+      if (state.recording) stopCapture().catch(() => {});
+      state.recording = false;
+      streamTarget = null;
+    },
+    onEvent({ type, payload }) {
+      if (!payload || (payload.conversationId && state.id && payload.conversationId !== state.id)) return;
+      switch (type) {
+        case 'chat:start': {
+          if (!refs.threadInner) return;
+          refs.threadInner.querySelector('.empty')?.remove();
+          streamBuffer = '';
+          thinkBuffer = '';
+          streamTarget = h('div', { class: 'msg assistant' },
+            h('div', { class: 'avatar' }, 'AI'),
+            h('div', { class: 'msg-body' },
+              h('div', { class: 'msg-meta' }, h('span', {}, payload.model || 'model'), el(payload.provider)),
+              h('div', { class: 'md', html: '<span class="cursor"></span>' })
+            )
+          );
+          refs.threadInner.append(streamTarget);
+          scrollToBottom(true);
+          break;
+        }
+        case 'chat:token':
+          streamBuffer += payload.delta;
+          schedulePaint();
+          break;
+        case 'chat:thinking': {
+          thinkBuffer += payload.delta;
+          if (streamTarget && !streamTarget.querySelector('.thinking')) {
+            streamTarget.querySelector('.msg-body').insertBefore(
+              h('details', { class: 'thinking' }, h('summary', {}, 'Reasoning'), h('pre', {})),
+              streamTarget.querySelector('.md')
+            );
+          }
+          const pre = streamTarget && streamTarget.querySelector('.thinking pre');
+          if (pre) pre.textContent = thinkBuffer.slice(-4000);
+          break;
+        }
+        case 'chat:done': {
+          const msg = payload.message;
+          if (streamTarget && msg) {
+            const body = streamTarget.querySelector('.msg-body');
+            const md = body.querySelector('.md');
+            md.innerHTML = renderMarkdown(msg.content);
+            wireMarkdown(md);
+            const meta = payload.meta || msg.meta || {};
+            body.querySelector('.msg-meta').innerHTML = '';
+            body.querySelector('.msg-meta').append(
+              h('span', {}, msg.model || meta.model || 'model'),
+              meta.tokensPerSecond ? h('span', {}, `${meta.tokensPerSecond} tok/s`) : null,
+              meta.stopped ? h('span', { class: 'pill warn' }, 'stopped') : null
+            );
+            if (meta.thinking) {
+              body.insertBefore(h('details', { class: 'thinking' }, h('summary', {}, 'Reasoning'), h('pre', {}, meta.thinking)), md);
+            }
+            const actions = h('div', { class: 'msg-actions' },
+              h('button', { class: 'btn ghost sm', title: 'Copy', onclick: async () => { await copyText(msg.content); toast('Copied'); } }, icon('copy', 13)),
+              h('button', { class: 'btn ghost sm', title: 'Speak', onclick: () => speak(msg.content) }, icon('speaker', 13)),
+              h('button', { class: 'btn ghost sm', title: 'Regenerate', onclick: () => regenerate() }, icon('refresh', 13))
+            );
+            body.append(actions);
+            for (const s of payload.memorySuggestions || []) body.append(memoryCard(s));
+            for (const a of payload.actions || []) body.append(actionCard(a));
+            streamTarget = null;
+            scrollToBottom();
+          }
+          setStreaming(false);
+          loadList(state.query);
+          break;
+        }
+        case 'chat:error':
+          showEngineError(payload.message);
+          break;
+        case 'chat:title':
+          if (refs.title) refs.title.textContent = payload.title;
+          break;
+        case 'chat:message':
+          break;
+        case 'collab:start': {
+          const panel = refs.threadInner && refs.threadInner.querySelector('.card .role-list');
+          if (panel) panel.innerHTML = '';
+          break;
+        }
+        case 'collab:role-start': {
+          const list = refs.threadInner && refs.threadInner.querySelector('.role-list');
+          if (list) list.append(h('div', { dataset: { role: payload.role } },
+            h('div', { class: 'tiny faint' }, `${payload.role.toUpperCase()} · ${payload.model}`),
+            h('div', { class: 'md', html: '<span class="cursor"></span>' })));
+          break;
+        }
+        case 'collab:token': {
+          const roleEl = refs.threadInner && refs.threadInner.querySelector(`[data-role="${payload.role}"] .md`);
+          if (roleEl) {
+            roleEl.dataset.buf = (roleEl.dataset.buf || '') + payload.delta;
+            roleEl.innerHTML = renderMarkdown(roleEl.dataset.buf);
+          }
+          break;
+        }
+        case 'models:pull-progress':
+        case 'system:stats':
+          break;
+        default:
+          break;
+      }
+    },
+  };
+}
+
+function el(text) {
+  return h('span', { class: 'tiny faint' }, text || '');
+}
+
+function autoGrow() {
+  if (!refs.input) return;
+  refs.input.style.height = 'auto';
+  refs.input.style.height = `${Math.min(220, refs.input.scrollHeight)}px`;
+}
+
+function setSendEnabled() {
+  if (!refs.sendBtn || state.streaming) return;
+  refs.sendBtn.disabled = !refs.input.value.trim();
+}
+
+fire('chat-ready', {});

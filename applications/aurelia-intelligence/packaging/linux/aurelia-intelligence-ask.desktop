@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Ask Aurelia
+GenericName=Ask about what you're doing
+Comment=Open Aurelia over the current window
+Exec=/usr/bin/aurelia-intelligence --overlay
+Icon=/usr/share/icons/hicolor/scalable/apps/aurelia-intelligence.svg
+Terminal=false
+Categories=Utility;
+Keywords=ai;assistant;ask;copilot;
+StartupNotify=false
+NoDisplay=false

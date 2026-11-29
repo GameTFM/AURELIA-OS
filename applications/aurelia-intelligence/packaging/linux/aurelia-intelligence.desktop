@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=Aurelia Intelligence
+GenericName=Local AI Assistant
+Comment=Your private, offline AI assistant - runs on this computer
+Exec=/usr/bin/aurelia-intelligence %U
+Icon=/usr/share/icons/hicolor/scalable/apps/aurelia-intelligence.svg
+Terminal=false
+Categories=Utility;Office;Education;
+Keywords=ai;assistant;chat;local;offline;llm;models;
+StartupNotify=true
+StartupWMClass=Aurelia Intelligence

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Aurelia Intelligence
+Comment=Local AI assistant, ready when you press your shortcut
+Exec=/usr/bin/aurelia-intelligence --overlay --hidden
+Icon=aurelia-intelligence
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-KDE-autostart-after=panel
