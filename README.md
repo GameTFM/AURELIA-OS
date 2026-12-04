@@ -23,11 +23,17 @@ legacy research track. They are not the base of the current distribution.
 | What | Download |
 |---|---|
 | **AureliaOS 1.0 “Solstice” — VM / live image** (build 15, 2.4 GB in six parts) | [Release `aurelia-1.0-solstice-20261128`](https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-20261128) |
+| **AureliaOS 1.0 “Solstice” — one-click VM appliance** (`.ova`, build 15, 2.4 GB in two parts) | [Release `aurelia-1.0-solstice-appliance`](https://github.com/GameTFM/AURELIA-OS/releases/tag/aurelia-1.0-solstice-appliance) |
 | **Aurelia Intelligence — official Windows app** (`.exe`, 145 MB, unsigned) | [Aurelia-Intelligence-Setup-1.0.0.exe](https://github.com/GameTFM/AURELIA-OS/releases/download/aurelia-intelligence-1.0.0/Aurelia-Intelligence-Setup-1.0.0.exe) |
 
 The image is the same one `vm/` boots: download the six `aurelia-1.0-solstice.iso.part-*`
 files, join them, verify the SHA-256 and then run it in QEMU or write it to USB —
-see [Get the image](#get-the-image). The `.exe` is the assistant only, for
+see [Get the image](#get-the-image). The appliance is that same ISO inside an
+`.ova`: join its two parts, import the result, and the VM boots the live desktop
+with a blank 20 GiB disk attached for the installer. It boots the ISO from a
+virtual CD-ROM — booting this image from a virtual hard disk stops at the GRUB
+shell — and it was boot-tested under QEMU, not by importing into VirtualBox or
+VMware. The `.exe` is the assistant only, for
 Windows 10/11 x64, and needs a local model host such as Ollama; it is unsigned,
 so SmartScreen warns on first run. Every release ships its own `*.sha256`.
 
@@ -86,8 +92,9 @@ sha256sum -c aurelia-1.0-solstice.iso.sha256
 ```
 
 The verified SHA-256 is
-`c53e313e18085b6c1c70e0828556bd5199d35f25e94529649f00b214e4243399`
-(2,475,753,472 bytes). Prefer testing in a VM first — `vm/` boots exactly this
+`a889ca44d0568a6054768591f77da37f8030b253c06722660c7031438822e118`
+(2,475,753,472 bytes), which is the value in the release's
+`aurelia-1.0-solstice.iso.sha256`. Prefer testing in a VM first — `vm/` boots exactly this
 image and checks its hash. The Windows downloader stages an existing local
 build, or fetches an ISO from a URL you supply while verifying its SHA-256. It
 will not silently fall back to the legacy demo.
