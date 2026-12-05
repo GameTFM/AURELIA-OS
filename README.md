@@ -28,12 +28,14 @@ legacy research track. They are not the base of the current distribution.
 
 The image is the same one `vm/` boots: download the six `aurelia-1.0-solstice.iso.part-*`
 files, join them, verify the SHA-256 and then run it in QEMU or write it to USB —
-see [Get the image](#get-the-image). The appliance is that same ISO inside an
-`.ova`: join its two parts, import the result, and the VM boots the live desktop
-with a blank 20 GiB disk attached for the installer. It boots the ISO from a
-virtual CD-ROM — booting this image from a virtual hard disk stops at the GRUB
-shell — and it was boot-tested under QEMU, not by importing into VirtualBox or
-VMware. The `.exe` is the assistant only, for
+see [Get the image](#get-the-image). The appliance puts that same live payload on
+a **bootable disk** inside an `.ova`: join its two parts, import the result and
+start it — nothing has to be attached afterwards. It carries the ISO's own
+kernel, initrd and `filesystem.squashfs` on an ext4 partition with GRUB in the
+master boot record, next to a blank 20 GiB disk for the installer. A plain copy
+of the ISO onto a virtual disk was tried first and stops at the GRUB prompt,
+because that boot block only works from a CD-ROM. The appliance was boot-tested
+to the desktop under QEMU/BIOS. The `.exe` is the assistant only, for
 Windows 10/11 x64, and needs a local model host such as Ollama; it is unsigned,
 so SmartScreen warns on first run. Every release ships its own `*.sha256`.
 
