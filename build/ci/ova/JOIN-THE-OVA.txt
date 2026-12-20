@@ -1,0 +1,49 @@
+AURELIA OS 1.0 Solstice - one-click VM appliance (build 15)
+===========================================================
+
+The appliance is 2.4 GB, so it ships as two parts: GitHub caps a release
+asset at 2 GiB.
+
+Join the parts
+--------------
+Linux / macOS
+  cat aurelia-1.0-solstice-appliance.ova.part-00 \
+      aurelia-1.0-solstice-appliance.ova.part-01 > aurelia-1.0-solstice-appliance.ova
+  shasum -a 256 -c aurelia-1.0-solstice-appliance.ova.sha256
+
+Windows (Command Prompt)
+  copy /b aurelia-1.0-solstice-appliance.ova.part-00+aurelia-1.0-solstice-appliance.ova.part-01 aurelia-1.0-solstice-appliance.ova
+  certutil -hashfile aurelia-1.0-solstice-appliance.ova SHA256
+
+Expected SHA-256 of the joined file
+-----------------------------------
+  40d23760ab8859f225532eb81404b670632a1bcebe7ee17e0895c80e1c35006b
+
+Part SHA-256 values
+-------------------
+  f5d7e1499bed5a4ceb114def3232a6a199378177d23598d014375291362dcf2b  part-00
+  5855dacdc6927d473b187e25c3042469347e733d1a11db81930de69224d3d230  part-01
+
+Import
+------
+  VirtualBox : File > Import Appliance, pick the .ova
+  VMware     : File > Open, pick the .ova
+  UTM        : File > Open, pick the .ova
+
+Nothing else has to be attached afterwards: the machine boots from its own
+disk. Firmware stays on the default BIOS and the boot order is hard disk
+first.
+
+What is inside
+--------------
+  aurelia-1.0-solstice-disk1.vmdk   bootable 3.3 GiB disk: MBR + GRUB, one
+                                    ext4 partition holding the build 15
+                                    casper payload (vmlinuz, initrd,
+                                    filesystem.squashfs)
+  aurelia-1.0-solstice-data1.vmdk   blank 20 GiB disk for the Calamares
+                                    installer
+
+The live payload is the build 15 ISO's own: the same kernel, initrd and
+filesystem.squashfs that the split-ISO release and vm/ run. Only the boot
+medium differs, because the ISO's boot block only works from a CD-ROM and
+stops at the GRUB prompt when copied straight onto a disk.

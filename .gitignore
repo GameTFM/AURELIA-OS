@@ -4,6 +4,11 @@ build/*
 build/ci/*
 !build/ci/*.sh
 !build/ci/*.py
+!build/ci/ova/
+build/ci/ova/*
+!build/ci/ova/*.sh
+!build/ci/ova/*.py
+!build/ci/ova/JOIN-THE-OVA.txt
 toolchain/
 *.iso
 *.img
