@@ -77,6 +77,11 @@ if ! grep -q '^slideshow:' /usr/share/calamares/branding/aurelia/branding.desc; 
     echo "AURELIA: installer branding has no slideshow key" >&2
     exit 1
 fi
+# libpwquality rejects every password when the cracklib dictionary is absent.
+if [ ! -f /var/cache/cracklib/cracklib_dict.pwd ]; then
+    echo "AURELIA: cracklib password dictionary is missing" >&2
+    exit 1
+fi
 if ! grep -q '^doAutologin: false' /etc/calamares/modules/users.conf; then
     echo "AURELIA: installer would autologin the installed user" >&2
     exit 1

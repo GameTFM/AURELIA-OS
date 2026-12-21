@@ -76,6 +76,11 @@ if ! grep -q '^slideshow:' /etc/calamares/branding/aurelia/branding.desc; then
     echo "AURELIA: installer branding has no slideshow key" >&2
     exit 1
 fi
+# libpwquality rejects every password when the cracklib dictionary is absent.
+if [ ! -f /var/cache/cracklib/cracklib_dict.pwd ]; then
+    echo "AURELIA: cracklib password dictionary is missing" >&2
+    exit 1
+fi
 
 for path in /etc/systemd/system/display-manager.service \
     /etc/systemd/system/graphical.target.wants/sddm.service; do

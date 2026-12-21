@@ -1,2 +1,6 @@
 calamares
+# Calamares checks passwords with libpwquality, which loads the cracklib
+# dictionary from this package. Without it every password is rejected with
+# "error loading dictionary" (build 16 install test).
+cracklib-runtime
 libkpmcore13

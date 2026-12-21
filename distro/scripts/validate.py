@@ -392,6 +392,15 @@ def check_branding_and_installer() -> None:
     else:
         passed("unpackfsc flat configuration")
 
+    users_conf = yaml.safe_load(
+        (INCLUDE / "etc/calamares/modules/users.conf").read_text(encoding="utf-8")
+    )
+    libpwquality = (users_conf.get("passwordRequirements") or {}).get("libpwquality")
+    if libpwquality and "cracklib-runtime" not in package_names():
+        fail("Calamares libpwquality checks need cracklib-runtime in a package list")
+    else:
+        passed("Calamares password dictionary package present")
+
     layout = (
         INCLUDE / "usr/share/plasma/look-and-feel/org.aurelia.solstice/contents/layouts/org.kde.plasma.desktop-layout.js"
     ).read_text(encoding="utf-8")

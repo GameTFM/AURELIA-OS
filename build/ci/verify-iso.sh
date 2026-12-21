@@ -65,6 +65,12 @@ if [ -f "$SQ" ]; then
         && pass "Calamares branding has a slideshow" \
         || fail "Calamares branding has a slideshow"
 
+    # libpwquality rejects every password when the cracklib dictionary is absent.
+    unsquashfs -ll "$SQ" var/cache/cracklib/cracklib_dict.pwd 2>/dev/null \
+        | grep -q 'cracklib_dict.pwd' \
+        && pass "Calamares password dictionary present" \
+        || fail "Calamares password dictionary present"
+
     unsquashfs -cat "$SQ" etc/calamares/modules/users.conf 2>/dev/null \
         | grep -q 'doAutologin: false' \
         && pass "installer does not autologin the installed user" \
