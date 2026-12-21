@@ -1,8 +1,9 @@
 // AURELIA OS first-login Plasma layout.
 //
-// Composition follows the reference home screens: a slim top bar with the
-// launcher, menu and tray; one centred weekday/time headline on the desktop; a
-// floating dock at the bottom edge; now-playing at the bottom right.
+// A familiar desktop: a plain wallpaper and one full-width taskbar along the
+// bottom edge. The bar holds a Start-style launcher, pinned and running app
+// icons, the system tray, the clock with the date, and a Show Desktop strip -
+// the same arrangement a Windows user already knows.
 //
 // Every optional panel property is written through safeSet(): a property that
 // this Plasma version does not expose must not abort the rest of the layout,
@@ -24,129 +25,78 @@ function safeSet(object, name, value) {
     }
 }
 
-// Order matters. The desktop widgets are placed first and the panels last:
-// Plasma 6.5-6.6 could drop a scripted panel when desktop widgets were added
-// in the same pass (KDE 512005), which is exactly what a desktop with its
-// widgets but no bar or dock looked like. Creating the panels last keeps them.
+// The taskbar is created last on purpose: Plasma 6.5-6.6 could drop a scripted
+// panel when desktop widgets were added in the same pass (KDE 512005).
 
-// Wallpaper and desktop composition.
+// Plain wallpaper on the desktop. No widgets are placed on it.
 var desktop = desktops()[0];
 desktop.wallpaperPlugin = "org.kde.image";
 desktop.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];
 desktop.writeConfig("Image", "file:///usr/share/wallpapers/AureliaSolstice/contents/images/3840x2160.png");
 
-// Weekday / date / time headline, centred in the upper half.
-var clockWidth = Math.max(520, Math.round(screen.width * 0.56));
-var clockHeight = Math.round(clockWidth * 0.42);
-desktop.addWidget("org.aurelia.clock",
-    Math.round((screen.width - clockWidth) / 2),
-    Math.round(screen.height * 0.15),
-    clockWidth,
-    clockHeight);
+// Full-width taskbar along the bottom edge.
+var bar = new Panel;
+bar.location = "bottom";
+bar.height = Math.max(40, Math.round(screen.height * 0.044));
+bar.hiding = "none";
+safeSet(bar, "alignment", "left");
+safeSet(bar, "lengthMode", "fill");
+safeSet(bar, "floating", false);
+safeSet(bar, "opacity", "opaque");
 
-// Calendar card, bottom left.
-var calendarWidth = Math.max(250, Math.round(screen.width * 0.185));
-var calendarHeight = Math.round(calendarWidth * 1.02);
-desktop.addWidget("org.aurelia.calendar",
-    Math.round(screen.width * 0.025),
-    Math.round(screen.height * 0.58),
-    calendarWidth,
-    calendarHeight);
-
-// Now playing, bottom right. This is a real KDE widget: it stays empty until a
-// media player is actually running, which is honest rather than a placeholder.
-var mediaWidth = Math.max(250, Math.round(screen.width * 0.21));
-var mediaHeight = Math.max(92, Math.round(screen.height * 0.11));
-desktop.addWidget("org.kde.plasma.mediacontroller",
-    Math.round(screen.width - mediaWidth - screen.width * 0.025),
-    Math.round(screen.height - mediaHeight - screen.height * 0.11),
-    mediaWidth,
-    mediaHeight);
-
-// Top information bar.
-var top = new Panel;
-top.location = "top";
-top.height = Math.max(28, Math.round(screen.height * 0.032));
-top.hiding = "none";
-safeSet(top, "alignment", "left");
-safeSet(top, "lengthMode", "fill");
-safeSet(top, "opacity", "adaptive");
-
-var topLauncher = top.addWidget("org.kde.plasma.kickoff");
-topLauncher.currentConfigGroup = ["Configuration", "General"];
-topLauncher.writeConfig("icon", "aurelia-logo");
-topLauncher.writeConfig("favoritesDisplay", 0);
-
-top.addWidget("org.kde.plasma.appmenu");
-
-var topSpacer = top.addWidget("org.kde.plasma.panelspacer");
-topSpacer.currentConfigGroup = ["Configuration", "General"];
-topSpacer.writeConfig("expanding", true);
-
-top.addWidget("org.kde.plasma.systemtray");
-var topClock = top.addWidget("org.kde.plasma.digitalclock");
-topClock.currentConfigGroup = ["Configuration", "Appearance"];
-topClock.writeConfig("showDate", false);
-topClock.writeConfig("showSeconds", false);
-
-// Centred floating dock along the bottom edge.
-var dock = new Panel;
-dock.location = "bottom";
-dock.height = Math.max(44, Math.round(screen.height * 0.062));
-dock.hiding = "none";
-safeSet(dock, "alignment", "center");
-safeSet(dock, "lengthMode", "fit");
-safeSet(dock, "floating", true);
-safeSet(dock, "opacity", "adaptive");
-
-var launcher = dock.addWidget("org.kde.plasma.kickoff");
-launcher.currentConfigGroup = ["Configuration", "General"];
-launcher.writeConfig("icon", "aurelia-logo");
-launcher.writeConfig("applicationsDisplay", 0);
-launcher.writeConfig("favoritesDisplay", 0);
-launcher.writeConfig("favorites", [
+// Start button: the AURELIA mark, with the application menu on click.
+var start = bar.addWidget("org.kde.plasma.kickoff");
+start.currentConfigGroup = ["Configuration", "General"];
+start.writeConfig("icon", "aurelia-logo");
+start.writeConfig("applicationsDisplay", 0);
+start.writeConfig("favoritesDisplay", 0);
+start.writeConfig("favorites", [
     "org.kde.dolphin.desktop",
     "org.kde.konsole.desktop",
     "org.kde.kate.desktop",
     "org.kde.gwenview.desktop",
+    "apex.desktop",
+    "org.kde.discover.desktop",
+    "systemsettings.desktop",
     "org.kde.kcalc.desktop",
     "org.kde.ark.desktop",
-    "systemsettings.desktop",
-    "org.kde.discover.desktop",
-    "apex.desktop",
-    "aurelia-backup.desktop",
-    "aurelia-migration.desktop",
     "org.kde.kclock.desktop",
     "org.kde.haruna.desktop",
     "org.kde.kamoso.desktop",
     "org.kde.korganizer.desktop",
     "org.kde.elisa.desktop",
-    "org.kde.plasma-systemmonitor.desktop"
+    "org.kde.plasma-systemmonitor.desktop",
+    "aurelia-backup.desktop",
+    "aurelia-migration.desktop"
 ]);
 
-var tasks = dock.addWidget("org.kde.plasma.icontasks");
+// Pinned and running applications, the taskbar buttons.
+var tasks = bar.addWidget("org.kde.plasma.icontasks");
 tasks.currentConfigGroup = ["Configuration", "General"];
 tasks.writeConfig("launchers", [
     "applications:org.kde.dolphin.desktop",
     "applications:org.kde.konsole.desktop",
     "applications:org.kde.kate.desktop",
     "applications:org.kde.gwenview.desktop",
-    "applications:org.kde.kcalc.desktop",
-    "applications:org.kde.ark.desktop",
-    "applications:systemsettings.desktop",
-    "applications:org.kde.discover.desktop",
     "applications:apex.desktop",
-    "applications:org.kde.kclock.desktop",
-    "applications:org.kde.haruna.desktop",
-    "applications:org.kde.kamoso.desktop",
-    "applications:org.kde.korganizer.desktop",
-    "applications:org.kde.elisa.desktop",
+    "applications:org.kde.discover.desktop",
+    "applications:systemsettings.desktop",
     "applications:org.kde.plasma-systemmonitor.desktop"
 ]);
 tasks.writeConfig("showOnlyMinimized", false);
 tasks.writeConfig("indicateAudioStreams", false);
 
-// Deliberately no Weather, Notes or System Monitor card on a fresh desktop:
-// Weather and System Monitor render as empty frames until the user picks a
-// location or configures sensors. All three are installed and can be added
-// from the widget explorer.
+// Push the tray and the clock to the right end of the bar.
+var spacer = bar.addWidget("org.kde.plasma.panelspacer");
+spacer.currentConfigGroup = ["Configuration", "General"];
+spacer.writeConfig("expanding", true);
+
+bar.addWidget("org.kde.plasma.systemtray");
+
+// Time on the first line, date below it, like the Windows taskbar clock.
+var clock = bar.addWidget("org.kde.plasma.digitalclock");
+clock.currentConfigGroup = ["Configuration", "Appearance"];
+clock.writeConfig("showDate", true);
+clock.writeConfig("showSeconds", false);
+
+bar.addWidget("org.kde.plasma.showdesktop");

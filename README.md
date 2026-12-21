@@ -3,8 +3,8 @@
 **Repository:** [GameTFM/AURELIA-OS](https://github.com/GameTFM/AURELIA-OS)
 
 AURELIA OS is an original **Ubuntu 26.04 LTS-based desktop distribution** with
-KDE Plasma 6.6 on Wayland, a centered Solstice clock and calendar, a thin top
-bar, a clean floating dock, and a branded SDDM/Calamares/GRUB path. It uses
+KDE Plasma 6.6 on Wayland, a clean desktop with one full-width Windows-style
+taskbar, and a branded SDDM/Calamares/GRUB path. It uses
 APT and Flatpak, GRUB, the Ubuntu Linux kernel, and live-build/Casper.
 
 The earlier bespoke AURELIA kernel and software desktop are preserved as the
@@ -197,16 +197,14 @@ python3 scripts/validate.py
 
 - **Wallpaper** — original 3840×2160 Solstice mountains with framing pines and a
   low champagne sun, plus an ivory variant.
-- **Top bar** — AURELIA launcher, Plasma Global Menu, system tray and digital
-  clock.
-- **Clock** — custom `org.aurelia.clock` applet: live weekday, time and date in
-  Playfair Display, centered like the references.
-- **Calendar** — custom `org.aurelia.calendar` applet with working month
-  navigation and real today highlighting.
-- **Right notes / lower-left media** — KDE Notes and Media Controller widgets.
-  They show real notes/media and empty states, never fake data.
-- **Weather / system monitor** — stock KDE Weather and System Monitor widgets
-  on the right side. Weather stays empty until a location is configured.
+- **Taskbar** — one full-width bottom Plasma panel, like a Windows taskbar:
+  AURELIA Start button (Kickoff, grid mode with pinned apps), pinned and
+  running application icons (Icon Tasks), expanding spacer, system tray,
+  digital clock with time and date, and a Show Desktop strip.
+- **Desktop** — plain wallpaper, no desktop widgets. The custom
+  `org.aurelia.clock` and `org.aurelia.calendar` applets and the KDE media
+  controller, notes, weather and system monitor widgets stay installed and can
+  be added from the widget explorer.
 - **Apex** — an original tabbed browser with a new-tab page, search,
   bookmarks, history, downloads, private windows, settings, real permission
   prompts and a tracker deny-list, built on Qt WebEngine.

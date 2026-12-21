@@ -42,6 +42,8 @@ namespace AureliaVm
         // exe sits next to the repository (for example in Downloads); entries
         // without it work when the exe sits in the repository root.
         public static readonly string[] IsoCandidates = new string[] {
+            @"AURELIA-OS\build\ci\artifact\aurelia-1.0-build18.iso",
+            @"build\ci\artifact\aurelia-1.0-build18.iso",
             @"AURELIA-OS\build\ci\artifact\aurelia-1.0-build17.iso",
             @"build\ci\artifact\aurelia-1.0-build17.iso",
             @"AURELIA-OS\build\ci\artifact\aurelia-1.0-build16.iso",
@@ -256,7 +258,7 @@ namespace AureliaVm
             Controls.Add(sub);
 
             Label desc = new Label();
-            desc.Text = "This starts the AURELIA OS live image (build 17, Ubuntu 26.04 and KDE Plasma 6)\r\n" +
+            desc.Text = "This starts the AURELIA OS live image (build 18, Ubuntu 26.04 and KDE Plasma 6)\r\n" +
                 "in a window on this PC. Nothing on Windows is changed and nothing is installed.\r\n" +
                 "The live session signs in automatically as \"aurelia\".";
             desc.AutoSize = false;

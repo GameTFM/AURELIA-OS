@@ -129,17 +129,12 @@ state in place so it resumes safely.
 
 | Surface | Implementation | Status |
 |---|---|---|
-| Top bar | Plasma panel: AURELIA launcher, Global Menu, expanding spacer, system tray, digital clock | Real Plasma widgets |
-| Large clock | Custom `org.aurelia.clock` applet: live weekday, 24-hour time, date | Live system time |
-| Left calendar | Custom `org.aurelia.calendar` applet: current month, today highlight, previous/next month controls | Live system date, working navigation |
-| Right notes | Stock KDE Notes applet `org.kde.plasma.notes` | Real editable notes |
-| Lower-left media | Stock KDE Media Controller `org.kde.plasma.mediacontroller` | Real MPRIS media when playing; empty otherwise |
-| Right weather | Stock KDE Weather `org.kde.plasma.weather` | Real widget; empty until a location is chosen |
-| Right system monitor | Stock KDE System Monitor `org.kde.plasma.systemmonitor` | Real sensors |
+| Taskbar | One full-width bottom Plasma panel, Windows-style: AURELIA Start button (Kickoff, grid mode with pinned apps), pinned and running icons (Icon Tasks), expanding spacer, system tray, digital clock with date, Show Desktop strip | Real Plasma widgets |
+| Desktop | Plain Solstice wallpaper; the first-login layout places no desktop widgets | — |
+| Optional applets | Custom `org.aurelia.clock` and `org.aurelia.calendar`, KDE Media Controller `org.kde.plasma.mediacontroller`, Notes `org.kde.plasma.notes`, Weather `org.kde.plasma.weather`, System Monitor `org.kde.plasma.systemmonitor` | Installed and available from the widget explorer; not placed by the layout |
 | Browser | Apex 1.0: PyQt6/Qt WebEngine tabs, new-tab page, bookmarks, history, downloads, private profile, settings, permissions and tracker blocklist | Real Qt WebEngine session |
 | First login | AURELIA Setup, 17 resumable OOBE screens on installed systems only | Real configuration writes; live ISO uses Calamares |
 | Start menu | Kickoff in grid mode with pinned real applications | Stock KDE menu; power/account actions real |
-| Taskbar | Floating, centered, fit-content Plasma panel with Icon Tasks | Real windows and launchers |
 | Wallpaper | Original generated 4K mountain-and-pine scene + ivory variant | Installed image packages |
 | Sign-in | Custom AURELIA SDDM greeter with real `sddm.login()` | Live autologin reaches Plasma; greeter UI untested |
 | Installer | AURELIA-branded Calamares 3.3.14 | Static configuration validated, full install untested |
@@ -147,8 +142,9 @@ state in place so it resumes safely.
 | Flatpak | Flathub registered once by a first-login helper with sudo/pkexec | Functional, network-dependent |
 
 The Start menu is KDE Kickoff, not a bespoke launcher; its grid/pinned content
-is configured by the layout script. The Notes, Media Controller, Weather and
-System Monitor cards are KDE's real widgets, not fake reference screenshots.
+is configured by the layout script. The layout places only the bottom taskbar
+on the desktop; the clock, calendar, Notes, Media Controller, Weather and
+System Monitor applets stay installed for the widget explorer.
 
 ### Apex
 
@@ -178,9 +174,11 @@ plasma-apply-lookandfeel --apply org.aurelia.solstice
 
 The layout is also available at
 `/usr/share/plasma/look-and-feel/org.aurelia.solstice/contents/layouts/org.kde.plasma.desktop-layout.js`.
-Widget geometry scales from `screenGeometry(0)`: thin top bar, centered clock at
-about 42% screen width, calendar at left, notes at right, media card below the
-calendar, and a floating centered dock.
+Geometry scales from `screenGeometry(0)`: one full-width opaque bottom taskbar,
+`fill` and not floating, as tall as 4.4% of the screen height (at least 40 px):
+Start button on the left, pinned and running icons next to it, then a spacer,
+the system tray, the clock with the date, and the Show Desktop strip at the
+right edge.
 
 ## Artwork and theme
 

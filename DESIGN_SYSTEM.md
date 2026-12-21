@@ -40,11 +40,13 @@ so there is one source of truth rather than per-app restyling.
 `org.aurelia.clock` and `org.aurelia.calendar` are Plasma QML applets that use the
 theme's text and highlight roles, the display face for large numerals, and the
 same 12-hour clock and locale-aware date formatting as the rest of the system.
+They stay installed for the widget explorer; the first-login layout does not
+place them.
 
-The layout script places: top status bar (system tray, clock), left calendar
-card, notes and media cards, and the floating bottom dock with pinned
-applications. The KDE Welcome Center is not part of the design and is not
-installed.
+The layout script places one full-width bottom taskbar: AURELIA Start button,
+pinned and running applications, expanding spacer, system tray, digital clock
+with date and Show Desktop. It places no desktop widgets. The KDE Welcome Center
+is not part of the design and is not installed.
 
 ## Accessibility
 

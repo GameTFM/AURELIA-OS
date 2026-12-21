@@ -7,7 +7,8 @@ base system      Ubuntu 26.04 LTS "resolute", Linux 7.0 kernel, Debian packages
 init             systemd; Casper live boot; Plymouth AURELIA theme
 display manager  SDDM with the AURELIA greeter, autologin on the live image
 session          KWin on Wayland + plasmashell, AURELIA Solstice look-and-feel
-shell plugins    org.aurelia.clock, org.aurelia.calendar (QML plasmoids)
+shell layout     org.aurelia.solstice layout: one bottom taskbar; org.aurelia.clock
+                 and org.aurelia.calendar QML plasmoids installed, not placed
 applications     Apex (PyQt6 + Qt WebEngine), AURELIA Setup/OOBE, Files/Dolphin,
                  Discover, Terminal, system monitors
 system services  NetworkManager + systemd-resolved, power-profiles-daemon,

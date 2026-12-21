@@ -29,22 +29,22 @@ AURELIA global theme is intentionally midnight-first.
 
 ## Composition mapping
 
-| Reference element | AURELIA implementation |
+| Element | AURELIA implementation |
 |---|---|
-| Thin top bar | Plasma top panel ~3.2% of screen height with Global Menu, spacer, system tray, digital clock |
-| Giant weekday/time | Custom `org.aurelia.clock`, centered near the top, live system date/time, Playfair |
-| Left desktop widgets | Custom month calendar at left; KDE Media Controller below it |
-| Right desktop widgets | KDE Notes card at right |
-| Large Start menu / pinned grid | Kickoff in grid mode with real pinned applications; built-in power/session controls |
-| Clean centered taskbar | Floating bottom panel in `fit` length mode with Icon Tasks; no window labels |
-| Power button | Kickoff and the system tray's real power/session UI |
-| Scenic wallpaper | Original layered 4K mountain scene with pines, stars and a low gold sun |
+| Plain wallpaper desktop | Original layered 4K mountain scene with pines, stars and a low gold sun |
+| Bottom taskbar | One full-width, opaque bottom Plasma panel, ~4.4% of screen height, `fill`, not floating |
+| Start button | AURELIA hexagon mark opens Kickoff in grid mode with real pinned applications and power/session controls |
+| Pinned and running apps | Icon Tasks with pinned real desktop files; running windows get indicators |
+| System tray | Stock KDE system tray (volume, brightness, network, battery, clipboard, hidden items) |
+| Clock | Stock KDE digital clock: time above date; 12/24-hour and date format follow the locale |
+| Show Desktop | Stock KDE Show Desktop strip at the right edge |
 | Installer/sign-in/boot consistency | AURELIA SDDM greeter, Calamares branding, GRUB theme and 4K backgrounds |
 
-The references contain weather, reminders and synthetic system cards. Those are
-**not fabricated** here. The Notes applet accepts real notes; Media Controller
-shows real MPRIS media; system telemetry is available through the installed
-System Monitor application rather than a fake card.
+The layout places no desktop widgets, so the first-login desktop looks like a
+standard Windows taskbar desktop: wallpaper, one bar, no large cards. The
+custom clock and calendar applets and the KDE media controller, notes, weather
+and system monitor widgets stay installed for the widget explorer. Nothing is
+fabricated: every placed applet is a real Plasma widget.
 
 ## Geometry
 
@@ -52,36 +52,30 @@ The layout script uses the screen geometry and round percentages:
 
 | Surface | Geometry |
 |---|---|
-| Top panel | top, 100% width, ~3.2% height, `fill` |
-| Bottom dock | bottom, centered, `fit`, floating, ~6% height |
-| Clock | centered, ~42% screen width, ~45% of its own width tall, y ≈ 13% |
-| Calendar | left ~2.2%, y ≈ 13%, width ~17% |
-| Notes | right ~2.2%, y ≈ 13%, width ~15%, height ~28% |
-| Media | left ~2.2%, y ≈ 53%, width ~17%, height ~12% |
+| Taskbar | bottom, 100% width, `fill`, opaque, not floating, height max(40 px, 4.4% of screen height) |
 
-At 1920×1080 the top bar is 35 px, the dock 65 px, the clock about 806 px wide
-and the calendar about 326×333 px. At other sizes the same percentages produce a
-proportional layout; the minimum widths prevent unusable cards on smaller
-logical screens.
+At 1920×1080 the taskbar is 48 px tall; at 1280×800 it is 40 px. The width
+comes from `screenGeometry(0)` with a 1920×1080 fallback.
 
 ## Surfaces and interactions
 
-- **Clock**: real local time and locale-driven weekday/month, updated every
-  second.
-- **Calendar**: real current month, real leap years, previous/next month
-  controls, today highlight only in the current month.
-- **Notes**: KDE's persistent notes applet; editable by the user.
-- **Media**: KDE's MPRIS media controller; functional when Elisa/Apex/etc.
-  exposes a player. Empty state is honest rather than simulated.
-- **Dock**: Kickoff, Icon Tasks, Breeze icons; pinned applications are real
-  desktop files.
+- **Start button**: Kickoff favorites and all applications; real power and
+  session actions.
+- **Pinned applications**: Dolphin, Konsole, Kate, Gwenview, Apex, Discover,
+  System Settings and System Monitor; each is a real desktop file.
+- **Clock**: real local time and date from Plasma's digital clock; the format
+  follows the locale.
+- **System tray**: real hardware and status applets.
+- **Installed but not placed**: `org.aurelia.clock`, `org.aurelia.calendar` and
+  KDE's media controller, notes, weather and system monitor widgets.
 - **Installer**: live-only launcher; removed from the installed root.
-- **First login**: one-shot look-and-feel application to avoid overwriting later
-  user changes.
+- **First login**: the look-and-feel package, including this layout, is applied
+  when a new user's Plasma session starts.
 
 ## What is deliberately not done
 
-- No copy of Windows assets, icons, fonts or wallpaper.
+- No copy of Windows assets, icons, fonts or wallpaper; only the taskbar
+  arrangement is familiar.
 - No fake data in clock, calendar, notes, media, network, battery or system
   status.
 - No custom window manager, compositor or display server: KWin Wayland and

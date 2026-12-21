@@ -28,7 +28,7 @@ bash vm/launcher/build-launcher.sh path/to/aurelia.iso path/to/AURELIA-OS-VM.exe
 - The exe boots those files with QEMU `-kernel`/`-initrd` and attaches the ISO
   as a CD-ROM, because the ISO's own GRUB menu hangs on this host; the direct
   kernel boot reaches the live desktop.
-- It looks for the ISO in `AURELIA-OS\build\ci\artifact` (build 17 first, then
+- It looks for the ISO in `AURELIA-OS\build\ci\artifact` (build 18 first, then
   build 16, then the published ISOs) and for QEMU in `AURELIA-OS\toolchain\qemu`
   or `qemu\` beside the exe. `AURELIA-OS-VM.exe --check report.txt` writes a
   readiness report without opening a window.

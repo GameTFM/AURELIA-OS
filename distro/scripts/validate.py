@@ -420,19 +420,19 @@ def check_branding_and_installer() -> None:
     layout = (
         INCLUDE / "usr/share/plasma/look-and-feel/org.aurelia.solstice/contents/layouts/org.kde.plasma.desktop-layout.js"
     ).read_text(encoding="utf-8")
-    for token in ["org.aurelia.clock", "org.aurelia.calendar", "org.kde.plasma.mediacontroller", "org.kde.plasma.icontasks", "org.kde.plasma.kickoff", "apex.desktop"]:
+    for token in ["org.kde.plasma.kickoff", "org.kde.plasma.icontasks", "org.kde.plasma.systemtray", "org.kde.plasma.digitalclock", "org.kde.plasma.showdesktop", "apex.desktop", "aurelia-logo"]:
         if token not in layout:
             fail(f"Plasma layout missing {token}")
         else:
             passed(f"Plasma layout token {token}")
-    # Empty placeholder cards are deliberately absent from the first-login
-    # layout: Weather and System Monitor render as bare frames until the user
-    # configures them, and the Notes sticky ships its own yellow style, which
-    # made a fresh desktop look unfinished. They stay installed and available
-    # from the widget explorer.
-    for token in ["org.kde.plasma.notes", "org.kde.plasma.weather", "org.kde.plasma.systemmonitor"]:
+    # The first-login desktop is a plain wallpaper with one full-width bottom
+    # taskbar, like a standard Windows desktop. The large desktop cards (custom
+    # clock and calendar, media controller, notes, weather, system monitor) and
+    # the global menu are deliberately not placed by the layout script; the
+    # applets stay installed and available from the widget explorer.
+    for token in ["org.aurelia.clock", "org.aurelia.calendar", "org.kde.plasma.mediacontroller", "org.kde.plasma.appmenu", "org.kde.plasma.notes", "org.kde.plasma.weather", "org.kde.plasma.systemmonitor"]:
         if token in layout:
-            fail(f"Plasma layout must not ship the empty {token} card")
+            fail(f"Plasma layout must not place {token}")
         else:
             passed(f"Plasma layout omits {token}")
     if "\"favorites\"" not in layout:

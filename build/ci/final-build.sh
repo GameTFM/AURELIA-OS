@@ -10,7 +10,7 @@ set -euo pipefail
 
 SRC=/mnt/c/Users/karth/Downloads/AURELIA-OS/distro
 DST=/opt/aurelia/distro
-LOG=/mnt/c/Users/karth/Downloads/AURELIA-OS/build/wsl-iso-build-17.log
+LOG=/mnt/c/Users/karth/Downloads/AURELIA-OS/build/wsl-iso-build-18.log
 
 # The 9P mount of C: can be briefly unavailable right after the distribution
 # starts, which made the first copy fail before the build began. Wait for it.
