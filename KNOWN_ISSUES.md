@@ -1,6 +1,7 @@
 # Known issues
 
-Status as of build 16 (2026-11-28).
+Status as of build 16 (2026-11-28), plus the build 16 installer disk test
+(2026-12-21).
 
 ## Open
 
@@ -27,9 +28,14 @@ Status as of build 16 (2026-11-28).
    (`/usr/share/xsessions` is empty), so there is no accelerated or X11 session
    to compare against. Next measurement: the panel view's layer-shell state on a
    machine with a DRM render node.
-3. **Installer path untested.** Calamares configuration is corrected and the
-   payload verifier checks it, but no installation to a disk has been run and no
-   installed system has been booted.
+3. **Build 16 ISO lacks three installer fixes found during the disk test.**
+   Calamares installed to a disk and the installed system booted only after
+   these changes were applied by hand in the live guest; all three are now in
+   the source but not in a rebuilt ISO: the `slideshow` key in `branding.desc`
+   (Calamares does not start without it), the `cracklib-runtime` package
+   (password dictionary check fails without it), and the explicit root
+   `partitionLayout` in `partition.conf` (erase disk otherwise creates no
+   partition). A rebuilt ISO must repeat the install test.
 4. **UEFI desktop unconfirmed.** UEFI reaches the live GRUB entry and the splash.
 5. **Wi-Fi, audio, suspend, external displays, touchpad, webcam untested.** No
    physical hardware has been used.
@@ -45,13 +51,21 @@ Status as of build 16 (2026-11-28).
 11. **No GPU in the AppBridge test host.** Windows applications could only be
     installed and started headless; preview, playback, hardware decoding and
     frame rates on Windows applications are unmeasured.
-12. **Interactive installers need a desktop.** An installer without a known
+12. **UEFI install untested.** The disk test used BIOS (SeaBIOS) only.
+13. **Installed-system first-boot setup not completed.** The installed system
+    boots GRUB, the splash and the AURELIA Setup wizard (step 01 of 15), but
+    the setup steps and the first login were not taken to the end.
+14. **Interactive installers need a desktop.** An installer without a known
     silent switch waits for input; headless runs wait until the 40-minute
     installer timeout. AppBridge logs the command line before starting it so a
     hung install is identifiable.
 
 ## Closed
 
+- Installer path untested (build 16, 2026-12-21): Calamares completed all 30
+  jobs on a 24 GiB virtual disk and the installed system booted from the disk
+  alone to the AURELIA Setup wizard. BIOS only, and only with the three source
+  fixes applied in the guest; see `distro/VERIFICATION.md`.
 - Live session without a wired link or DNS (build 11).
 - KDE Welcome Center window (build 11).
 - Installer autologin, colliding login-name preset, missing branding path,

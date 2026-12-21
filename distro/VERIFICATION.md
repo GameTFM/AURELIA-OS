@@ -5,6 +5,46 @@
 (`AURELIA-BUILD`) that runs `live-build` and `debootstrap` itself. ISOs can also
 be produced by GitHub Actions on `ubuntu:26.04`.
 
+## Installer disk test — build 16 (2026-12-21)
+
+Host: Windows 11, QEMU TCG (BIOS/SeaBIOS, 4 GB RAM, 4 vCPU), build 16 ISO
+(`build/ci/artifact/aurelia-1.0-build16.iso`), 24 GiB disk (`aurelia-disk.raw`
+in the system temp folder). Settings: erase disk, default location, US
+keyboard, full name `AURELIA User`, login name `aureliau`, password
+`Aurora-Test-2026`.
+
+Three defects stopped the install on the build 16 ISO. They were patched in
+the guest files for this run and are fixed in source, not yet in a rebuilt ISO:
+
+1. `branding.desc` had no `slideshow` key, so Calamares did not start; patched
+   in the guest, now shipped by the repo (commit `ad13b3b`).
+2. `partition.conf` had no `partitionLayout`, so erase disk queued only
+   `CreatePartitionTableJob` and `unsquashfs` failed into the 2.0 GB tmpfs;
+   patched in the guest, now shipped by the repo (commit `7f06e46`).
+3. `cracklib-runtime` was missing, so `libpwquality` logged `error -22 The
+   password fails the dictionary check`; the package is now in
+   `installer.list.chroot` (commit `f2ed629`), but the build 16 ISO used here
+   did not contain the dictionary and the warning stayed. It did not block the
+   Next button.
+
+| Check | Result |
+|---|---|
+| Calamares starts, all pages render | **PASS** — Welcome, Location, Keyboard, Partitions, Users, Summary, Install, Finish (`build/ci/w1.png`, `erase3.png`, `users4.png`, `install4.png`) |
+| Partitioning | **PASS** — `sda1` 24575 MiB ext4 created on `/dev/sda` and mounted on the target |
+| Unpack filesystems | **PASS** — `unsquashfs` completed in about 4 minutes (raw disk, `cache=unsafe`) |
+| Target cleanup | **PASS** — `userdel -r aurelia`; `casper`, `live-boot`, `live-config` purged; live SDDM drop-in and installer launcher removed |
+| Bootloader | **PASS** — `grub-install --target=i386-pc /dev/sda`; `grub-mkconfig -o /boot/grub/grub.cfg` |
+| Install completes | **PASS** — 30 of 30 jobs; Finish page shows "All done." |
+| Installed system boots from the disk alone | **PASS** — GRUB theme menu with `AURELIA OS GNU/Linux`, `Advanced options`, `AURELIA Recovery`, `AURELIA Safe Mode` (`build/ci/grub.png`); Plymouth `Starting AURELIA...` (`boot1.png`); AURELIA Setup wizard 01 / 15 (`boot6.png`). No ISO and no `-kernel` were attached. |
+| Installed root contents (read-only WSL mount) | **PASS** — `/etc/passwd`: `root`, `aureliau` (uid 1000, gid 1002, `AURELIA User`, `/home/aureliau`); hashed password; `sudo` group has `aureliau`; no `aurelia` user; 0 casper/live packages in dpkg status; `/etc/casper.conf` and `install-aurelia.desktop` absent; `fstab`: `UUID=1594d6c3-a561-4bd5-9d7f-b50fb7fabcff / ext4 defaults 0 1`; `grub.cfg` default entry boots `/boot/vmlinuz-7.0.0-44-generic` with `root=UUID=1594d6c3-…`; hostname `aurelia`; `00-keyboard.conf` written; SDDM drop-ins `20-aurelia.conf` (theme `aurelia`) and `zz-aurelia-firstboot.conf` (autologin `aureliau`, session `plasma`; written by `aurelia-firstboot-check` until the OOBE completes) |
+| First-boot setup wizard completed | **NOT RUN** — wizard appears at first boot, steps not taken |
+| UEFI install | **NOT RUN** — BIOS only |
+
+Warnings in the Calamares log that did not block the install: `libpwquality`
+dictionary warning (item 3 above), `Unknown GS key autoLoginUser`, and no LVM2
+tools. The installed root keeps the `calamares` package itself; only the live
+launcher and casper packages are removed.
+
 ## Current image: WSL full clean build
 
 | Check | Result |
@@ -197,8 +237,8 @@ so `0960` normalises the modes.
 | BIOS QEMU boot | **PASS** — the `d1c9d47` ISO reaches the Plasma live desktop |
 | UEFI QEMU boot | **PASS to GRUB and the graphical boot splash**; pflash OVMF reaches the live entry |
 | UEFI desktop | **NOT YET CONFIRMED** — the UEFI harness stopped at a black graphical screen |
-| Calamares full install | **NOT RUN** |
-| Installed-system boot | **NOT RUN** |
+| Calamares full install | **PASS** — build 16 with the three source fixes applied in the guest (BIOS); see the section above |
+| Installed-system boot | **PASS** — build 16 install boots from the disk alone to the setup wizard; see the section above |
 | Hardware / Secure Boot / USB hybrid | **NOT RUN** |
 
 The live desktop evidence is `build/ci/installer-1.png` from the final
@@ -236,7 +276,7 @@ python3 scripts/validate.py
 Result:
 
 ```text
-PASS: 194 static checks
+PASS: 304 static checks
 ```
 
 Covered:
@@ -358,8 +398,10 @@ The following are **not verified**:
 
 - the UEFI live desktop (GRUB and the splash are reached, but the first harness
   ended at a black graphical screen);
-- Calamares launch on Wayland, partitioning and a complete disk install;
-- GRUB boot of an installed system, installed SDDM login and first-login setup;
+- Calamares install from a rebuilt ISO (the disk test ran on build 16 with
+  three fixes patched in the guest) and any UEFI install;
+- completing the AURELIA Setup wizard and first login on the installed system
+  (GRUB boot, the wizard screen and the installed root contents were checked);
 - SDDM greeter rendering (live autologin reaches Plasma);
 - Flatpak/Flathub registration;
 - Notes/Media Controller interaction and Apex browsing beyond launch;

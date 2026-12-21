@@ -11,6 +11,15 @@ screenshot.
 - [x] Installer: branding on Calamares' search path, no installed-user autologin,
       live account and casper packages removed from the target, `grubcfg` and
       AURELIA EFI entry configured (source-validated, 203 checks).
+- [x] Build 16 disk install (BIOS, 24 GiB virtual disk, guest patched with the
+      `slideshow`, `cracklib-runtime` and `partitionLayout` source fixes):
+      Calamares finished all 30 jobs; all pages from Welcome to "All done."
+      rendered (`build/ci/w1.png`, `erase3.png`, `users4.png`, `install4.png`).
+- [x] Installed system booted from the disk alone: GRUB theme menu, Plymouth
+      splash, then the AURELIA Setup wizard (`build/ci/grub.png`, `boot1.png`,
+      `boot6.png`). Disk check in WSL: account `aureliau` in `sudo`, no live
+      `aurelia` account, no casper packages, `/etc/casper.conf` and installer
+      launcher removed, `fstab` and `grub.cfg` use the root UUID.
 
 ## Now
 
@@ -22,12 +31,14 @@ screenshot.
 
 ## Next
 
-- [ ] Run Calamares against a spare virtual disk: partitioning, user creation,
-      bootloader install, reboot into the installed system.
-- [ ] Verify the installed system: GRUB entries, no autologin, the chosen account
-      (not `aurelia`), removal of casper/install launcher, recovery entries.
+- [ ] Rebuild the ISO with the three installer fixes and repeat the disk
+      install test on the rebuilt image (build 16 still has the old files;
+      `cracklib-runtime` was absent, so the password warning stayed).
+- [ ] UEFI install under OVMF (the disk test was BIOS only).
 - [ ] UEFI desktop under OVMF with a persistent variable store.
-- [ ] Verify the AURELIA setup/OOBE flow as the first installed login.
+- [ ] Verify the AURELIA setup/OOBE flow as the first installed login: the
+      wizard appears at first boot (step 01 of 15, `build/ci/boot6.png`), but
+      the steps were not completed.
 - [ ] Verify Software (Discover) installs and removes a real package.
 - [ ] Verify migration import and a restic backup/restore to real media.
 

@@ -1,6 +1,6 @@
 # AURELIA OS — project status
 
-Last updated: 2026-11-28, after build 15 (published).
+Last updated: 2026-12-21, after the build 16 installer disk test.
 
 Build 16 is built locally (`BUILD_EXIT=0`, 2,487,599,104 bytes, SHA-256
 `91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082`) and is
@@ -67,9 +67,31 @@ verifies the sidecar hash before starting.
    the VM fails, document that instead of changing the layout again.
 2. Confirm Apex page rendering, not just the window frame.
 
+## Installer disk test — build 16 (2026-12-21)
+
+Run on the build 16 ISO in QEMU (TCG, BIOS, 4 GB RAM, 24 GiB virtual disk),
+with three source fixes applied by hand in the live guest because the ISO was
+not rebuilt: the `slideshow` key, the explicit root `partitionLayout` and the
+`cracklib-runtime` package. The package could not be added to the ISO, so the
+password dictionary warning stayed in this run.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Calamares pages, Welcome to Finish | **PASS** — Welcome, Location, Keyboard, Partitions, Users, Summary, Install, Finish | `build/ci/w1.png`, `erase3.png`, `users4.png`, `install4.png` |
+| Partition created on erase disk | **PASS** — `/dev/sda1` 24575 MiB ext4, mounted on the target | session log jobs 4–7 |
+| Unpack filesystems | **PASS** — `unsquashfs` finished in about 4 minutes on a raw disk | session log job 10 |
+| Target cleanup | **PASS** — `userdel -r aurelia`, casper packages purged, live SDDM drop-in and installer launcher removed | session log jobs 16, 27 |
+| Bootloader | **PASS** — `grub-install --target=i386-pc /dev/sda`, `grub-mkconfig -o /boot/grub/grub.cfg` | session log job 29 |
+| All jobs finished | **PASS** — 30 of 30; Finish page shows "All done." | `build/ci/install4.png` |
+| Installed system boots from disk alone | **PASS** — GRUB theme menu, Plymouth splash, then AURELIA Setup wizard (01 / 15) | `build/ci/grub.png`, `boot1.png`, `boot6.png` |
+| Installed root contents (read-only mount in WSL) | **PASS** — user `aureliau` (uid 1000) in `sudo`, hashed password, no `aurelia` account, no casper/live packages, no `/etc/casper.conf`, `fstab` and `grub.cfg` use UUID `1594d6c3-…` | `build/ci/wsl-check.tmp.sh` |
+| First-boot setup wizard completed | **NOT RUN** — wizard shown, steps not taken | `build/ci/boot6.png` |
+| UEFI install | **NOT RUN** — BIOS only | — |
+
 ## Not yet verified
 
-- Calamares installation to a disk and first boot of the installed system.
+- Calamares install from a rebuilt ISO that contains the three fixes, and UEFI install.
+- Completing the AURELIA Setup wizard on the installed system.
 - UEFI desktop (UEFI reaches GRUB and the splash; desktop not confirmed).
 - Wi-Fi, audio, suspend, external displays, physical GPUs.
 - AI providers, gaming metrics, backup to real media.
