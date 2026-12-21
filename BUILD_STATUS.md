@@ -1,6 +1,37 @@
 # Build status
 
-## Current: build 16 — PASS, not published
+## Current: build 17 — PASS, not published
+
+Build 17 is build 16 plus the three installer fixes found during the build 16
+disk test: the Calamares `slideshow` key, the `cracklib-runtime` password
+dictionary and the explicit root `partitionLayout`. The old build 17 line also
+moved to kernel 7.0.0-48-generic from the resolute archive.
+
+| Field | Value |
+|---|---|
+| Command | `wsl -d AURELIA-BUILD -u root -- bash -lc 'cd /mnt/c/Users/karth/Downloads/AURELIA-OS && bash build/ci/final-build.sh'` |
+| Result | `BUILD_EXIT=0` |
+| Started | 2026-12-21T17:54:30-05:00 |
+| ISO written | 2026-12-21 18:15 |
+| Size | 2,509,209,600 bytes |
+| SHA-256 | `c9f3705234872f6d2a83a568cdce3d8faba9328471862b70c7a5c6f5a79af35b` |
+| Build log | `build/wsl-iso-build-17.log` |
+| Payload verifier | `AURELIA payload verification OK` |
+| Post-build verifier | 27/27 PASS (`build/ci/verify-17.log`) |
+| Artifact | `build/ci/artifact/aurelia-1.0-build17.iso` + `.sha256` |
+
+Checked in the live build 17 image (QEMU WHPX, 24 GiB blank disk): Calamares
+starts and renders Welcome; the erase-disk queue already lists
+`CreatePartitionTableJob` and `CreatePartitionJob`; the Users page shows green
+checks with no password warning and the log has no `libpwquality` error
+(`build/ci/w1.png`, `erase3.png`, `users4.png`). A complete install and first
+boot were not repeated on build 17.
+
+The Windows launcher `C:\Users\karth\Downloads\AURELIA-OS-VM.exe` is rebuilt
+from this ISO with `bash vm/launcher/build-launcher.sh` (source in
+`vm/launcher/`).
+
+### Previous: build 16 — PASS, not published
 
 Windows applications are in the image: Aurelia AppBridge, its Wine backend,
 the EXE/MSI associations and the OOBE "Windows apps" page.

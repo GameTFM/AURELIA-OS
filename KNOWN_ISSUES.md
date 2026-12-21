@@ -1,7 +1,6 @@
 # Known issues
 
-Status as of build 16 (2026-11-28), plus the build 16 installer disk test
-(2026-12-21).
+Status as of build 17 (2026-12-21).
 
 ## Open
 
@@ -28,14 +27,12 @@ Status as of build 16 (2026-11-28), plus the build 16 installer disk test
    (`/usr/share/xsessions` is empty), so there is no accelerated or X11 session
    to compare against. Next measurement: the panel view's layer-shell state on a
    machine with a DRM render node.
-3. **Build 16 ISO lacks three installer fixes found during the disk test.**
-   Calamares installed to a disk and the installed system booted only after
-   these changes were applied by hand in the live guest; all three are now in
-   the source but not in a rebuilt ISO: the `slideshow` key in `branding.desc`
-   (Calamares does not start without it), the `cracklib-runtime` package
-   (password dictionary check fails without it), and the explicit root
-   `partitionLayout` in `partition.conf` (erase disk otherwise creates no
-   partition). A rebuilt ISO must repeat the install test.
+3. **A complete install and first boot was not repeated on build 17.**
+   Build 17 ships the three installer fixes (Calamares stays open, erase disk
+   queues `CreatePartitionJob`, the Users page has no password-dictionary
+   warning), but the full 30-job install and installed-system boot were only
+   run on build 16 with those three fixes patched in the guest. Repeat the disk
+   test on build 17.
 4. **UEFI desktop unconfirmed.** UEFI reaches the live GRUB entry and the splash.
 5. **Wi-Fi, audio, suspend, external displays, touchpad, webcam untested.** No
    physical hardware has been used.

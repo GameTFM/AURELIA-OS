@@ -45,6 +45,19 @@ dictionary warning (item 3 above), `Unknown GS key autoLoginUser`, and no LVM2
 tools. The installed root keeps the `calamares` package itself; only the live
 launcher and casper packages are removed.
 
+**Build 17 rebuild (2026-12-21).** `build/ci/artifact/aurelia-1.0-build17.iso`
+(2,509,209,600 bytes, SHA-256
+`c9f3705234872f6d2a83a568cdce3d8faba9328471862b70c7a5c6f5a79af35b`, kernel
+7.0.0-48-generic, `BUILD_EXIT=0`, build log `build/wsl-iso-build-17.log`) is
+built from the fixed sources. `build/ci/verify-17.log` is 27/27 PASS, including
+`Calamares branding has a slideshow`, `Calamares password dictionary present`
+and `installer declares an explicit partition layout`. In the live build 17
+image (QEMU WHPX, blank 24 GiB disk) Calamares starts and renders Welcome
+(`build/ci/w1.png`), the erase-disk queue lists `CreatePartitionTableJob` and
+`CreatePartitionJob` (`erase3.png`), the Users page shows green checks with no
+password warning and the session log has no `libpwquality` error (`users4.png`).
+The 15 setup steps and the full 30-job install were not repeated on build 17.
+
 ## Current image: WSL full clean build
 
 | Check | Result |
@@ -398,8 +411,9 @@ The following are **not verified**:
 
 - the UEFI live desktop (GRUB and the splash are reached, but the first harness
   ended at a black graphical screen);
-- Calamares install from a rebuilt ISO (the disk test ran on build 16 with
-  three fixes patched in the guest) and any UEFI install;
+- a complete disk install and installed-system boot on the rebuilt build 17 ISO
+  (Calamares start, the partition queue and the password check were verified on
+  build 17) and any UEFI install;
 - completing the AURELIA Setup wizard and first login on the installed system
   (GRUB boot, the wizard screen and the installed root contents were checked);
 - SDDM greeter rendering (live autologin reaches Plasma);

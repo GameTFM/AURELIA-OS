@@ -31,9 +31,11 @@ screenshot.
 
 ## Next
 
-- [ ] Rebuild the ISO with the three installer fixes and repeat the disk
-      install test on the rebuilt image (build 16 still has the old files;
-      `cracklib-runtime` was absent, so the password warning stayed).
+- [x] Rebuild the ISO with the three installer fixes: build 17
+      (`build/ci/artifact/aurelia-1.0-build17.iso`, 27/27 verifier checks). In
+      the live image Calamares starts, erase disk queues the partition job and
+      the password dictionary warning is gone.
+- [ ] Repeat the full disk install and installed-system boot on build 17.
 - [ ] UEFI install under OVMF (the disk test was BIOS only).
 - [ ] UEFI desktop under OVMF with a persistent variable store.
 - [ ] Verify the AURELIA setup/OOBE flow as the first installed login: the

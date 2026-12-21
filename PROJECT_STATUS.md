@@ -1,11 +1,19 @@
 # AURELIA OS — project status
 
-Last updated: 2026-12-21, after the build 16 installer disk test.
+Last updated: 2026-12-21, after the build 17 rebuild.
 
-Build 16 is built locally (`BUILD_EXIT=0`, 2,487,599,104 bytes, SHA-256
-`91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082`) and is
-**not published**; it adds Aurelia AppBridge for Windows applications. Build 15
+Build 17 is built locally (`BUILD_EXIT=0`, 2,509,209,600 bytes, SHA-256
+`c9f3705234872f6d2a83a568cdce3d8faba9328471862b70c7a5c6f5a79af35b`, 27/27
+verifier checks) and is **not published**. It adds the three installer fixes
+to build 16: the Calamares `slideshow` key, the `cracklib-runtime` password
+dictionary and the explicit root `partitionLayout`. In the live image
+Calamares starts, erase disk queues `CreatePartitionJob` and the password
+warning is gone; the full install test was not repeated on build 17. Build 15
 below is still the downloadable release. See `BUILD_STATUS.md`.
+
+Build 16 (`BUILD_EXIT=0`, 2,487,599,104 bytes, SHA-256
+`91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082`) adds
+Aurelia AppBridge for Windows applications.
 
 ## What AURELIA is
 
@@ -90,7 +98,9 @@ password dictionary warning stayed in this run.
 
 ## Not yet verified
 
-- Calamares install from a rebuilt ISO that contains the three fixes, and UEFI install.
+- A full disk install and installed-system boot on the rebuilt build 17 ISO
+  (Calamares start, the partition queue and the password check were verified
+  on build 17), and any UEFI install.
 - Completing the AURELIA Setup wizard on the installed system.
 - UEFI desktop (UEFI reaches GRUB and the splash; desktop not confirmed).
 - Wi-Fi, audio, suspend, external displays, physical GPUs.
