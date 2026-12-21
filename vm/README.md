@@ -4,6 +4,35 @@ A VM is the safest way to try AURELIA before touching a disk. The runners here
 boot the **same hybrid ISO** that the build produces, verify its SHA-256, and
 use the BIOS/virtio-vga configuration that has actually been tested.
 
+## Windows launcher exe (AURELIA-OS-VM.exe)
+
+For a one-click start on Windows, `vm/launcher/Launcher.cs` builds
+`AURELIA-OS-VM.exe`. The exe shows a small window with the found ISO and QEMU,
+a **Start AURELIA OS** button and a **Stop the virtual machine** button. Nothing
+is installed and Windows is not changed; the live session signs in as `aurelia`.
+
+Rebuild the exe after a new ISO (Git Bash on Windows):
+
+```bash
+bash vm/launcher/build-launcher.sh
+bash vm/launcher/build-launcher.sh path/to/aurelia.iso path/to/AURELIA-OS-VM.exe
+```
+
+- The ISO defaults to the newest `build/ci/artifact/aurelia-1.0-build*.iso`; the
+  exe defaults to `../AURELIA-OS-VM.exe` (next to the repository).
+- The script reads `casper/vmlinuz-*` and `casper/initrd.img-*` from the ISO
+  through the `AURELIA-BUILD` WSL distribution (`WSL_DISTRO` overrides it),
+  compiles the C# source with the .NET Framework `csc.exe` (`CSC` overrides it)
+  and embeds both files in the exe. On first start the exe unpacks them to
+  `%LOCALAPPDATA%\AURELIA-OS-VM\boot`.
+- The exe boots those files with QEMU `-kernel`/`-initrd` and attaches the ISO
+  as a CD-ROM, because the ISO's own GRUB menu hangs on this host; the direct
+  kernel boot reaches the live desktop.
+- It looks for the ISO in `AURELIA-OS\build\ci\artifact` (build 17 first, then
+  build 16, then the published ISOs) and for QEMU in `AURELIA-OS\toolchain\qemu`
+  or `qemu\` beside the exe. `AURELIA-OS-VM.exe --check report.txt` writes a
+  readiness report without opening a window.
+
 ## Requirements
 
 | Item | Value |

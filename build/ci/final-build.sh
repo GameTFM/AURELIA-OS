@@ -10,7 +10,7 @@ set -euo pipefail
 
 SRC=/mnt/c/Users/karth/Downloads/AURELIA-OS/distro
 DST=/opt/aurelia/distro
-LOG=/mnt/c/Users/karth/Downloads/AURELIA-OS/build/wsl-iso-build-14.log
+LOG=/mnt/c/Users/karth/Downloads/AURELIA-OS/build/wsl-iso-build-17.log
 
 # The 9P mount of C: can be briefly unavailable right after the distribution
 # starts, which made the first copy fail before the build began. Wait for it.
@@ -63,6 +63,9 @@ sync_file config/includes.chroot/etc/calamares/settings.conf
 sync_file config/includes.chroot/etc/calamares/modules/users.conf
 sync_file config/includes.chroot/etc/calamares/modules/bootloader.conf
 sync_file config/includes.chroot/etc/calamares/modules/shellprocess-targetcleanup.conf
+sync_file config/includes.chroot/etc/calamares/modules/partition.conf
+sync_file config/includes.chroot/etc/calamares/branding/aurelia/branding.desc
+sync_file config/package-lists/installer.list.chroot
 sync_file config/includes.chroot/etc/xdg/plasma-workspace/env/10-aurelia-software-gl.sh
 sync_file config/includes.chroot/usr/share/apex/apex.py
 sync_file config/includes.chroot/usr/share/applications/apex.desktop
