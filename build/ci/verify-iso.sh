@@ -59,6 +59,12 @@ if [ -f "$SQ" ]; then
         && pass "Calamares branding is on the search path" \
         || fail "Calamares branding is on the search path"
 
+    # Calamares 3.3 exits at startup when branding.desc has no slideshow key.
+    unsquashfs -cat "$SQ" usr/share/calamares/branding/aurelia/branding.desc 2>/dev/null \
+        | grep -q '^slideshow:' \
+        && pass "Calamares branding has a slideshow" \
+        || fail "Calamares branding has a slideshow"
+
     unsquashfs -cat "$SQ" etc/calamares/modules/users.conf 2>/dev/null \
         | grep -q 'doAutologin: false' \
         && pass "installer does not autologin the installed user" \

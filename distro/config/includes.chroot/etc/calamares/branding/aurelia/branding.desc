@@ -28,6 +28,9 @@ images:
     productIcon: "logo.png"
     background: "background.png"
 
+# Calamares 3.3 requires the slideshow key and exits at startup without it.
+slideshow: [ "background.png" ]
+
 style:
     SidebarBackground: "#090A0E"
     SidebarText: "#B4B0BA"

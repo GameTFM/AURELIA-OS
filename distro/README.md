@@ -241,7 +241,7 @@ the QML or that Calamares can install a disk. See [TESTING.md](TESTING.md).
 - **Flathub setup is first-login/network-dependent.** No Flatpak applications
   are preinstalled, so the ISO remains smaller and does not download during the
   image build.
-- **Only x86_64** is supported. No ARM, Secure Boot validation, installer
+- **Only x86_64**   is supported. No ARM, Secure Boot validation, animated installer
   slideshow or signing/update channel is included. Plymouth script themes,
   Safe Mode/Recovery entries, the recovery console and the pre-update guard are
   implemented but have not been runtime-tested on a booted installed system.

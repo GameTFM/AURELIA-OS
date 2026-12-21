@@ -343,6 +343,22 @@ def check_branding_and_installer() -> None:
         fail("Calamares componentName must be aurelia")
     else:
         passed("Calamares componentName")
+    # Calamares 3.3 branding rejects a profile with no slideshow key and the
+    # installer exits before the first page (build 16 regression).
+    slideshow = branding.get("slideshow")
+    if slideshow is None:
+        fail("Calamares branding.desc must contain the required slideshow key")
+    else:
+        branding_dir = INCLUDE / "etc/calamares/branding/aurelia"
+        entries = slideshow if isinstance(slideshow, list) else [slideshow]
+        if not entries:
+            fail("Calamares branding slideshow list must not be empty")
+        for entry in entries:
+            if not isinstance(entry, str) or not (branding_dir / entry).is_file():
+                fail(f"Calamares branding slideshow asset is missing: {entry}")
+                break
+        else:
+            passed("Calamares branding slideshow")
 
     settings = yaml.safe_load(
         (INCLUDE / "etc/calamares/settings.conf").read_text(encoding="utf-8")

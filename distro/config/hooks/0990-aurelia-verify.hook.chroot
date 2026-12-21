@@ -72,6 +72,11 @@ if [ ! -f /usr/share/calamares/branding/aurelia/branding.desc ]; then
     echo "AURELIA: installer branding is not on the Calamares search path" >&2
     exit 1
 fi
+# Calamares 3.3 exits at startup when branding.desc has no slideshow key.
+if ! grep -q '^slideshow:' /usr/share/calamares/branding/aurelia/branding.desc; then
+    echo "AURELIA: installer branding has no slideshow key" >&2
+    exit 1
+fi
 if ! grep -q '^doAutologin: false' /etc/calamares/modules/users.conf; then
     echo "AURELIA: installer would autologin the installed user" >&2
     exit 1
