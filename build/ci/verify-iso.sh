@@ -76,6 +76,12 @@ if [ -f "$SQ" ]; then
         && pass "installer does not autologin the installed user" \
         || fail "installer does not autologin the installed user"
 
+    # Calamares 3.3.14 creates no partition on erase-disk without an explicit layout.
+    unsquashfs -cat "$SQ" etc/calamares/modules/partition.conf 2>/dev/null \
+        | grep -q '^partitionLayout:' \
+        && pass "installer declares an explicit partition layout" \
+        || fail "installer declares an explicit partition layout"
+
     unsquashfs -cat "$SQ" etc/calamares/modules/shellprocess-targetcleanup.conf 2>/dev/null \
         | grep -q 'userdel -r aurelia' \
         && pass "installer removes the live account from the target" \

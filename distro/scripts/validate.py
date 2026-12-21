@@ -392,6 +392,22 @@ def check_branding_and_installer() -> None:
     else:
         passed("unpackfsc flat configuration")
 
+    # Calamares 3.3.14 queues only CreatePartitionTableJob for the default
+    # erase-disk layout when partitionLayout is absent, so the install has no
+    # root filesystem (build 16 install test).
+    partition_conf = yaml.safe_load(
+        (INCLUDE / "etc/calamares/modules/partition.conf").read_text(encoding="utf-8")
+    )
+    partition_layout = partition_conf.get("partitionLayout")
+    if not isinstance(partition_layout, list) or not partition_layout:
+        fail("Calamares partition.conf must declare partitionLayout")
+    elif not any(
+        isinstance(entry, dict) and entry.get("mountPoint") == "/" for entry in partition_layout
+    ):
+        fail("Calamares partitionLayout must contain a root partition at /")
+    else:
+        passed("Calamares explicit partition layout")
+
     users_conf = yaml.safe_load(
         (INCLUDE / "etc/calamares/modules/users.conf").read_text(encoding="utf-8")
     )

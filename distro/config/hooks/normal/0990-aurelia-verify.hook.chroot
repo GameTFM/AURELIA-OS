@@ -71,6 +71,12 @@ if ! getent passwd aurelia >/dev/null 2>&1; then
     exit 1
 fi
 
+# Calamares 3.3.14 creates no partition on erase-disk without an explicit layout.
+if ! grep -q '^partitionLayout:' /etc/calamares/modules/partition.conf; then
+    echo "AURELIA: installer partition.conf has no explicit partitionLayout" >&2
+    exit 1
+fi
+
 # Calamares 3.3 exits at startup when branding.desc has no slideshow key.
 if ! grep -q '^slideshow:' /etc/calamares/branding/aurelia/branding.desc; then
     echo "AURELIA: installer branding has no slideshow key" >&2

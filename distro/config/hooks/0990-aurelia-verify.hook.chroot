@@ -171,6 +171,12 @@ if ! grep -q 'systemd.mask=sddm.service' /etc/grub.d/41_aurelia_recovery; then
     exit 1
 fi
 
+# Calamares 3.3.14 creates no partition on erase-disk without an explicit layout.
+if ! grep -q '^partitionLayout:' /etc/calamares/modules/partition.conf; then
+    echo "AURELIA: installer partition.conf has no explicit partitionLayout" >&2
+    exit 1
+fi
+
 # World-writable units are ignored with a warning and are root-escalation paths.
 for unit in /etc/systemd/system/aurelia-*.service \
     /etc/systemd/system/sddm.service.d/10-aurelia.conf; do
