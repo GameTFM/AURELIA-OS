@@ -58,6 +58,18 @@ image (QEMU WHPX, blank 24 GiB disk) Calamares starts and renders Welcome
 password warning and the session log has no `libpwquality` error (`users4.png`).
 The 15 setup steps and the full 30-job install were not repeated on build 17.
 
+**Build 18 rebuild (2026-12-21).** `build/ci/artifact/aurelia-1.0-build18.iso`
+(2,509,209,600 bytes, SHA-256
+`2c7b21a736958e17176f58178a29e80915b49f270ae0ad9ea5212391b591b8d1`, kernel
+7.0.0-48-generic, `BUILD_EXIT=0`, build log `build/wsl-iso-build-18.log`) adds
+the new first-login desktop: plain wallpaper and one full-width bottom taskbar
+(AURELIA Start button, pinned and running icons, spacer, system tray, digital
+clock with date, Show Desktop). `build/ci/verify-18.log` is 27/27 PASS.
+Booted live in QEMU WHPX (egl-headless): the desktop shows the wallpaper and
+the taskbar (`build/ci/b18-desktop.png`). The layout was first tried in the
+build 17 guest with a fresh user config (`build/ci/win3.png`). The installer
+pages and the full 30-job install were not repeated on build 18.
+
 ## Current image: WSL full clean build
 
 | Check | Result |
@@ -411,7 +423,7 @@ The following are **not verified**:
 
 - the UEFI live desktop (GRUB and the splash are reached, but the first harness
   ended at a black graphical screen);
-- a complete disk install and installed-system boot on the rebuilt build 17 ISO
+- a complete disk install and installed-system boot on the rebuilt build 18 ISO
   (Calamares start, the partition queue and the password check were verified on
   build 17) and any UEFI install;
 - completing the AURELIA Setup wizard and first login on the installed system

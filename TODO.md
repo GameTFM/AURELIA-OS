@@ -35,7 +35,11 @@ screenshot.
       (`build/ci/artifact/aurelia-1.0-build17.iso`, 27/27 verifier checks). In
       the live image Calamares starts, erase disk queues the partition job and
       the password dictionary warning is gone.
-- [ ] Repeat the full disk install and installed-system boot on build 17.
+- [x] Build 18: first-login desktop is a plain wallpaper with one full-width
+      bottom taskbar (`build/ci/artifact/aurelia-1.0-build18.iso`, 27/27
+      verifier checks, `build/ci/b18-desktop.png`). Clock/calendar cards,
+      empty media card, global menu and floating dock are no longer placed.
+- [ ] Repeat the full disk install and installed-system boot on build 18.
 - [ ] UEFI install under OVMF (the disk test was BIOS only).
 - [ ] UEFI desktop under OVMF with a persistent variable store.
 - [ ] Verify the AURELIA setup/OOBE flow as the first installed login: the

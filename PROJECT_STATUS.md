@@ -1,15 +1,24 @@
 # AURELIA OS — project status
 
-Last updated: 2026-12-21, after the build 17 rebuild.
+Last updated: 2026-12-21, after the build 18 rebuild.
 
-Build 17 is built locally (`BUILD_EXIT=0`, 2,509,209,600 bytes, SHA-256
-`c9f3705234872f6d2a83a568cdce3d8faba9328471862b70c7a5c6f5a79af35b`, 27/27
-verifier checks) and is **not published**. It adds the three installer fixes
-to build 16: the Calamares `slideshow` key, the `cracklib-runtime` password
-dictionary and the explicit root `partitionLayout`. In the live image
-Calamares starts, erase disk queues `CreatePartitionJob` and the password
-warning is gone; the full install test was not repeated on build 17. Build 15
-below is still the downloadable release. See `BUILD_STATUS.md`.
+Build 18 is built locally (`BUILD_EXIT=0`, 2,509,209,600 bytes, SHA-256
+`2c7b21a736958e17176f58178a29e80915b49f270ae0ad9ea5212391b591b8d1`, 27/27
+verifier checks) and is **not published**. Its first-login desktop is a plain
+wallpaper with one full-width bottom taskbar: AURELIA Start button, pinned and
+running icons, system tray, clock with date and Show Desktop. The large clock
+and calendar cards, the empty media card, the global menu and the floating
+dock are no longer placed. The build 18 live image boots to that desktop
+(`build/ci/b18-desktop.png`). The full install test was not repeated on build
+17 or build 18. Build 15 below is still the downloadable release. See
+`BUILD_STATUS.md`.
+
+Build 17 (`BUILD_EXIT=0`, 2,509,209,600 bytes, SHA-256
+`c9f3705234872f6d2a83a568cdce3d8faba9328471862b70c7a5c6f5a79af35b`) adds the
+three installer fixes to build 16: the Calamares `slideshow` key, the
+`cracklib-runtime` password dictionary and the explicit root `partitionLayout`.
+In its live image Calamares starts, erase disk queues `CreatePartitionJob` and
+the password warning is gone.
 
 Build 16 (`BUILD_EXIT=0`, 2,487,599,104 bytes, SHA-256
 `91dbe78902787b4deb2425f2671986b704ced1120b7ee93f9c163644126b6082`) adds
@@ -98,7 +107,7 @@ password dictionary warning stayed in this run.
 
 ## Not yet verified
 
-- A full disk install and installed-system boot on the rebuilt build 17 ISO
+- A full disk install and installed-system boot on the rebuilt build 18 ISO
   (Calamares start, the partition queue and the password check were verified
   on build 17), and any UEFI install.
 - Completing the AURELIA Setup wizard on the installed system.

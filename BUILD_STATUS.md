@@ -1,11 +1,40 @@
 # Build status
 
-## Current: build 17 — PASS, not published
+## Current: build 18 — PASS, not published
+
+Build 18 is build 17 with a new first-login desktop: a plain wallpaper and one
+full-width bottom taskbar in the Windows arrangement (AURELIA Start button,
+pinned and running icons, expanding spacer, system tray, clock with date,
+Show Desktop). The large clock and calendar cards, the empty media card, the
+global menu and the floating dock are no longer placed; the clock and calendar
+applets stay installed.
+
+| Field | Value |
+|---|---|
+| Command | `wsl -d AURELIA-BUILD -u root -- bash -lc 'cd /mnt/c/Users/karth/Downloads/AURELIA-OS && bash build/ci/final-build.sh'` |
+| Result | `BUILD_EXIT=0` |
+| Started | 2026-12-21T18:50:22-05:00 |
+| ISO written | 2026-12-21 19:19 |
+| Size | 2,509,209,600 bytes |
+| SHA-256 | `2c7b21a736958e17176f58178a29e80915b49f270ae0ad9ea5212391b591b8d1` |
+| Build log | `build/wsl-iso-build-18.log` |
+| Post-build verifier | 27/27 PASS (`build/ci/verify-18.log`) |
+| Kernel | 7.0.0-48-generic |
+| Artifact | `build/ci/artifact/aurelia-1.0-build18.iso` + `.sha256` |
+
+Booted live in QEMU WHPX: the desktop shows the wallpaper and the bottom
+taskbar (`build/ci/b18-desktop.png`). The Windows launcher exe is rebuilt from
+this ISO with `bash vm/launcher/build-launcher.sh`. The layout was first
+tested in the build 17 guest with a fresh user config (`build/ci/win3.png`).
+A full disk install was last run on build 16 with the three fixes patched in
+the guest.
+
+### Previous: build 17 — PASS, not published
 
 Build 17 is build 16 plus the three installer fixes found during the build 16
 disk test: the Calamares `slideshow` key, the `cracklib-runtime` password
-dictionary and the explicit root `partitionLayout`. The old build 17 line also
-moved to kernel 7.0.0-48-generic from the resolute archive.
+dictionary and the explicit root `partitionLayout`. The rebuild also moved to
+kernel 7.0.0-48-generic from the resolute archive.
 
 | Field | Value |
 |---|---|

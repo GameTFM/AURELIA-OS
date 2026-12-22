@@ -65,6 +65,11 @@ The desktop now comes up with the reference-style weekday headline, calendar
 card and now-playing corner (`build/ci/v20-desktop.png`); the installer
 configuration is checked, but no disk installation has been run.
 
+Build 18 (2,509,209,600 bytes, SHA-256
+`2c7b21a736958e17176f58178a29e80915b49f270ae0ad9ea5212391b591b8d1`) is the
+newest local image: the three installer fixes plus the new plain desktop with
+one full-width bottom taskbar (`build/ci/b18-desktop.png`). It is not published.
+
 Apex now presents a real browser window on a machine without a DRM render node:
 the image ships `libxcb-cursor0`, and the launcher takes the XWayland path when
 `DISPLAY`, a readable `XAUTHORITY` and the cursor library are all present
